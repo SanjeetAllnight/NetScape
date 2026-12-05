@@ -540,7 +540,7 @@ describe("Phase 4 Stage B — Engineering Report and PDF Generation (P4-01)", ()
       expect(screen.getByText("Assumptions & Disclaimers")).toBeInTheDocument();
 
       // Verify 9 document sections
-      expect(screen.getByText("Full Report Preview Test")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Full Report Preview Test" })).toBeInTheDocument();
       expect(screen.getByText("1. Equipment Inventory & Interconnects")).toBeInTheDocument();
       expect(screen.getByText("2. Schematic Geographical Figure")).toBeInTheDocument();
       expect(screen.getByText("3. Logical Topology Figure")).toBeInTheDocument();

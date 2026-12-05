@@ -51,6 +51,10 @@ export function ReportView() {
     setError(null);
     try {
       const container = getApplicationContainer();
+      if (container.designSession.getActiveDesignId() !== designId) {
+        await container.designSession.open(designId as DesignId);
+      }
+      await container.analysisCoordinator.inspect(designId as DesignId);
       const model = await container.reportService.buildReportModel(
         projectId as ProjectId,
         designId as DesignId

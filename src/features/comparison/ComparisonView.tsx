@@ -162,11 +162,18 @@ export function ComparisonView() {
   useEffect(() => {
     if (selectedDesignIdA) {
       loadDesignData(selectedDesignIdA, setAggregateA, setAnalysesA);
+      const currentAgg = container.designSession.getAggregate();
+      if (!currentAgg || currentAgg.project.id !== projectId) {
+        container.designSession
+          .open(selectedDesignIdA)
+          .then(() => container.analysisCoordinator.inspect(selectedDesignIdA))
+          .catch(() => {});
+      }
     } else {
       setAggregateA(null);
       setAnalysesA({ cost: null, coverage: null, simulation: null, stale: { cost: false, coverage: false, simulation: false } });
     }
-  }, [selectedDesignIdA, loadDesignData]);
+  }, [selectedDesignIdA, loadDesignData, container.designSession, container.analysisCoordinator, projectId]);
 
   useEffect(() => {
     if (selectedDesignIdB) {
@@ -579,10 +586,20 @@ export function ComparisonView() {
 
         {/* Section 2: Cost Analysis Comparison */}
         <div className="rounded-lg border border-border-subtle bg-surface-panel/40 overflow-hidden">
-          <div className="px-4 py-3 bg-surface-panel border-b border-border-subtle flex items-center justify-between">
-            <span className="text-xs font-semibold text-text-primary flex items-center gap-2">
+          <div className="px-4 py-3 bg-surface-panel border-b border-border-subtle flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-xs font-semibold text-text-primary flex items-center gap-2 flex-wrap">
               <DollarSign className="w-4 h-4 text-violet" />
               2. Cost Estimation (CAPEX, OPEX, TCO)
+              {analysesA.stale.cost && (
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-status-warning/15 text-status-warning border border-status-warning/30">
+                  Design A Out of date
+                </span>
+              )}
+              {analysesB.stale.cost && (
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-status-warning/15 text-status-warning border border-status-warning/30">
+                  Design B Out of date
+                </span>
+              )}
             </span>
             <div className="flex items-center gap-3">
               {(!costA || analysesA.stale.cost) && (
@@ -619,10 +636,20 @@ export function ComparisonView() {
 
         {/* Section 3: Wireless RF Coverage Comparison */}
         <div className="rounded-lg border border-border-subtle bg-surface-panel/40 overflow-hidden">
-          <div className="px-4 py-3 bg-surface-panel border-b border-border-subtle flex items-center justify-between">
-            <span className="text-xs font-semibold text-text-primary flex items-center gap-2">
+          <div className="px-4 py-3 bg-surface-panel border-b border-border-subtle flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-xs font-semibold text-text-primary flex items-center gap-2 flex-wrap">
               <Wifi className="w-4 h-4 text-violet" />
               3. Wireless RF Coverage & Dead Zones
+              {analysesA.stale.coverage && (
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-status-warning/15 text-status-warning border border-status-warning/30">
+                  Design A Out of date
+                </span>
+              )}
+              {analysesB.stale.coverage && (
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-status-warning/15 text-status-warning border border-status-warning/30">
+                  Design B Out of date
+                </span>
+              )}
             </span>
             <div className="flex items-center gap-3">
               {(!covA || analysesA.stale.coverage) && (
@@ -667,30 +694,40 @@ export function ComparisonView() {
 
         {/* Section 4: Network Simulation Comparison */}
         <div className="rounded-lg border border-border-subtle bg-surface-panel/40 overflow-hidden">
-          <div className="px-4 py-3 bg-surface-panel border-b border-border-subtle flex items-center justify-between">
-            <span className="text-xs font-semibold text-text-primary flex items-center gap-2">
+          <div className="px-4 py-3 bg-surface-panel border-b border-border-subtle flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-xs font-semibold text-text-primary flex items-center gap-2 flex-wrap">
               <Activity className="w-4 h-4 text-violet" />
               4. Network Simulation Performance (Baseline)
+              {analysesA.stale.simulation && (
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-status-warning/15 text-status-warning border border-status-warning/30">
+                  Design A Out of date
+                </span>
+              )}
+              {analysesB.stale.simulation && (
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-status-warning/15 text-status-warning border border-status-warning/30">
+                  Design B Out of date
+                </span>
+              )}
             </span>
             <div className="flex items-center gap-3">
-              {!simA && (
+              {(!simA || analysesA.stale.simulation) && (
                 <button
                   onClick={() => handleRunAnalysis("A", "simulation")}
                   disabled={runningAnalysis === "A:simulation"}
                   className="px-2.5 py-1 rounded bg-violet/15 text-violet hover:bg-violet/25 text-[11px] font-medium flex items-center gap-1"
                 >
                   <RefreshCw className={`w-3 h-3 ${runningAnalysis === "A:simulation" ? "animate-spin" : ""}`} />
-                  Run Simulation for A
+                  {analysesA.stale.simulation ? "Re-run A (Out of date)" : "Run Simulation for A"}
                 </button>
               )}
-              {!simB && (
+              {(!simB || analysesB.stale.simulation) && (
                 <button
                   onClick={() => handleRunAnalysis("B", "simulation")}
                   disabled={runningAnalysis === "B:simulation"}
                   className="px-2.5 py-1 rounded bg-[#38BDF8]/15 text-[#38BDF8] hover:bg-[#38BDF8]/25 text-[11px] font-medium flex items-center gap-1"
                 >
                   <RefreshCw className={`w-3 h-3 ${runningAnalysis === "B:simulation" ? "animate-spin" : ""}`} />
-                  Run Simulation for B
+                  {analysesB.stale.simulation ? "Re-run B (Out of date)" : "Run Simulation for B"}
                 </button>
               )}
             </div>

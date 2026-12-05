@@ -55,7 +55,7 @@ export function MapWorkspaceView() {
     return () => {
       isMounted = false;
       const container = getApplicationContainer();
-      container.designSession.close();
+      void container.designSession.flushPendingDrafts();
     };
   }, [designId]);
 

@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import {
   Activity,
   Play,
@@ -36,8 +36,9 @@ import type {
 import type { SimulationFlow, FailureScenario } from "@/contracts/domain";
 
 export function SimulationView() {
-  const { designId } = useParams<{ designId: string }>();
+  const { projectId, designId } = useParams<{ projectId: string; designId: string }>();
   const aggregate = useDesignStore((s) => s.aggregate);
+  const resolvedProjectId = projectId ?? aggregate?.project.id;
 
   useEffect(() => {
     if (!designId) return;
@@ -655,6 +656,47 @@ export function SimulationView() {
           </div>
 
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            {/* Prerequisite guidance when topology lacks subnets or destination servers */}
+            {(subnets.length === 0 || servers.length === 0) && (
+              <div className="p-3.5 rounded-lg border border-status-warning/30 bg-status-warning/10 text-xs space-y-2">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-status-warning shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <span className="font-semibold text-text-primary block">
+                      Simulation prerequisites incomplete
+                    </span>
+                    <p className="text-[11px] text-text-secondary">
+                      {subnets.length === 0 && servers.length === 0
+                        ? "Configure at least one subnet with a serving switch/router in Addressing and place at least one server on the Map to evaluate end-to-end traffic flows."
+                        : subnets.length === 0
+                        ? "No subnets are configured yet. Define at least one subnet and assign its serving switch or router in Addressing."
+                        : "No server device exists in this design. Place and link at least one Server on the Map to act as a traffic destination."}
+                    </p>
+                    {resolvedProjectId && designId && (
+                      <div className="flex items-center gap-3 pt-1">
+                        {subnets.length === 0 && (
+                          <Link
+                            to={`/projects/${resolvedProjectId}/designs/${designId}/addressing`}
+                            className="text-[11px] font-medium text-violet hover:underline"
+                          >
+                            Go to Addressing &rarr;
+                          </Link>
+                        )}
+                        {servers.length === 0 && (
+                          <Link
+                            to={`/projects/${resolvedProjectId}/designs/${designId}/map`}
+                            className="text-[11px] font-medium text-violet hover:underline"
+                          >
+                            Go to Map Workspace &rarr;
+                          </Link>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Metrics Cards Grid (4 Cards) */}
             {activeMetrics ? (
               <div className="grid grid-cols-4 gap-3">
@@ -845,6 +887,22 @@ export function SimulationView() {
                     </span>
                   )}
                 </div>
+                {!activeSelectedFlow.reachable &&
+                  activeSelectedFlow.unreachableReason === "missingServingDevice" && (
+                    <p className="text-[11px] text-status-warning pt-1 border-t border-border-subtle">
+                      This subnet has no assigned gateway or switch.{" "}
+                      {resolvedProjectId && designId ? (
+                        <Link
+                          to={`/projects/${resolvedProjectId}/designs/${designId}/addressing`}
+                          className="text-violet hover:underline font-medium"
+                        >
+                          Assign one in Addressing &rarr;
+                        </Link>
+                      ) : (
+                        "Assign a serving device in Addressing."
+                      )}
+                    </p>
+                  )}
               </div>
 
               {/* Path Hops */}
