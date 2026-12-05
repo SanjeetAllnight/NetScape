@@ -417,10 +417,10 @@ export function ComparisonView() {
   return (
     <div className="flex-1 flex flex-col h-screen bg-surface-canvas overflow-hidden">
       <WorkbenchHeader />
-      <div className="flex-1 flex flex-col overflow-y-auto">
+      <main className="flex-1 flex flex-col overflow-y-auto">
       {/* Top Header Bar */}
-      <div className="border-b border-border-subtle bg-surface-panel/80 px-6 py-4 flex flex-col gap-3">
-        <div className="flex items-center justify-between">
+      <div className="border-b border-border-subtle bg-surface-panel/80 px-4 sm:px-6 py-4 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <GitCompare className="w-5 h-5 text-violet" />
             <div>
@@ -457,13 +457,14 @@ export function ComparisonView() {
         </div>
 
         {/* Design Selectors Strip */}
-        <div className="grid grid-cols-2 gap-6 bg-surface-canvas/60 p-3 rounded-lg border border-border-subtle">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-6 bg-surface-canvas/60 p-3 rounded-lg border border-border-subtle">
           {/* Design A Selector */}
           <div className="flex items-center gap-3">
             <span className="text-xs font-bold text-violet w-16">Design A:</span>
             <select
               value={selectedDesignIdA ?? ""}
               onChange={(e) => handleSelectA(e.target.value as DesignId)}
+              aria-label="Select Design A"
               className="flex-1 px-3 py-1.5 bg-surface-panel border border-border-strong rounded text-xs font-medium text-text-primary"
             >
               {designs.map((d) => (
@@ -485,6 +486,7 @@ export function ComparisonView() {
             <select
               value={selectedDesignIdB ?? ""}
               onChange={(e) => handleSelectB(e.target.value as DesignId)}
+              aria-label="Select Design B"
               className="flex-1 px-3 py-1.5 bg-surface-panel border border-border-strong rounded text-xs font-medium text-text-primary"
             >
               {designs.map((d) => (
@@ -525,7 +527,7 @@ export function ComparisonView() {
 
           <div className="p-4 space-y-4">
             {/* Counts Summary */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="p-3 rounded-lg bg-surface-canvas border border-border-subtle flex items-center justify-between text-xs">
                 <span className="text-text-secondary">Total Devices</span>
                 <div className="flex items-center gap-4 font-mono">
@@ -553,7 +555,7 @@ export function ComparisonView() {
 
             {/* Device Groups Breakdown Table */}
             {structuralDiff && structuralDiff.devices.length > 0 && (
-              <div className="border border-border-subtle rounded-lg overflow-hidden">
+              <div className="border border-border-subtle rounded-lg overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-surface-raised border-b border-border-subtle text-[10px] uppercase tracking-wider text-text-secondary font-semibold">
                     <tr>
@@ -758,7 +760,7 @@ export function ComparisonView() {
           </div>
         </div>
       </div>
-      </div>
+      </main>
       <AnalysisStatusStrip />
     </div>
   );
@@ -773,7 +775,7 @@ interface MetricTableProps {
 
 function MetricComparisonTable({ metrics, formatValue, formatDelta }: MetricTableProps) {
   return (
-    <div className="border border-border-subtle rounded-lg overflow-hidden">
+    <div className="border border-border-subtle rounded-lg overflow-x-auto">
       <table className="w-full text-left text-xs">
         <thead className="bg-surface-raised border-b border-border-subtle text-[10px] uppercase tracking-wider text-text-secondary font-semibold">
           <tr>

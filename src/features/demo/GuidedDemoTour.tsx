@@ -250,7 +250,7 @@ export function GuidedDemoTour() {
 
   return (
     <div
-      className="fixed bottom-11 right-4 z-[950] w-80 sm:w-96 rounded-xl bg-surface-raised/95 backdrop-blur-md border border-violet/40 shadow-2xl p-4 text-xs space-y-2.5"
+      className="fixed bottom-11 right-4 z-[1100] w-80 sm:w-96 max-w-[calc(100vw-2rem)] rounded-xl bg-surface-raised/95 backdrop-blur-md border border-violet/40 shadow-2xl p-4 text-xs space-y-2.5"
       role="region"
       aria-label="Guided Demo Tour"
     >

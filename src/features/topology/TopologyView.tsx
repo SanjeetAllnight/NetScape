@@ -28,7 +28,8 @@ export function TopologyView() {
     <div className="flex-1 flex flex-col h-screen overflow-hidden bg-surface-canvas relative select-none">
       <WorkbenchHeader />
 
-      <div className="flex-1 relative overflow-hidden">
+      <main className="flex-1 relative overflow-hidden">
+        <h1 className="sr-only">Logical Topology</h1>
         {!aggregate ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center text-text-muted bg-surface-canvas">
             <Loader2 className="w-8 h-8 animate-spin text-violet mb-3" />
@@ -73,7 +74,7 @@ export function TopologyView() {
             <WorkbenchInspector />
           </>
         )}
-      </div>
+      </main>
 
       <AnalysisStatusStrip />
     </div>

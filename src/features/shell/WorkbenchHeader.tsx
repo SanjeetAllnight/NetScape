@@ -95,6 +95,7 @@ export function WorkbenchHeader() {
         e.preventDefault();
         setIsShortcutsOpen((prev) => !prev);
       } else if (e.key === "Escape") {
+        setIsDesignDropdownOpen(false);
         setIsCommandPaletteOpen(false);
         setIsShortcutsOpen(false);
         setIsActivityOpen(false);
@@ -157,42 +158,46 @@ export function WorkbenchHeader() {
       {/* Top Row: Application Bar */}
       <div className="h-11 px-3 sm:px-4 flex items-center justify-between gap-3 border-b border-border-subtle/60 text-xs">
         {/* Left: NetScape Logo & Project Breadcrumb */}
-        <div className="flex items-center space-x-2.5 min-w-0">
+        <div className="flex items-center space-x-1.5 sm:space-x-2.5 min-w-0 flex-1 sm:flex-initial overflow-hidden">
           <Link
             to="/"
             title="NetScape — All Projects"
-            className="flex items-center gap-2 text-text-primary hover:text-violet transition-colors group"
+            aria-label="NetScape — All Projects"
+            className="flex items-center gap-2 text-text-primary hover:text-violet transition-colors group shrink-0"
           >
             <NetScapeLogo className="w-6 h-6 shrink-0" />
             <span className="font-bold text-xs tracking-tight hidden md:inline">NetScape</span>
           </Link>
 
-          <span className="text-text-disabled">/</span>
+          <span className="text-text-disabled shrink-0">/</span>
 
           {/* Project Name Breadcrumb */}
           <Link
             to="/"
-            className="font-semibold text-text-primary hover:text-violet truncate max-w-[120px] sm:max-w-[180px] transition-colors"
+            className="font-semibold text-text-primary hover:text-violet truncate max-w-[75px] sm:max-w-[160px] md:max-w-[180px] transition-colors"
             title={aggregate?.project.name ?? "Project"}
           >
             {aggregate?.project.name ?? "NetScape Project"}
           </Link>
 
-          <span className="text-text-disabled">/</span>
+          <span className="text-text-disabled shrink-0 hidden sm:inline">/</span>
 
           {/* Design Selector Dropdown */}
-          <div className="relative">
+          <div className="relative min-w-0 shrink">
             <button
               onClick={() => setIsDesignDropdownOpen(!isDesignDropdownOpen)}
-              className="px-2 py-1 rounded bg-surface-panel hover:bg-surface-elevated border border-border-subtle hover:border-border-strong text-xs font-medium text-text-secondary hover:text-text-primary flex items-center gap-1.5 transition-colors"
+              aria-expanded={isDesignDropdownOpen}
+              aria-haspopup="listbox"
+              aria-label="Select project design"
+              className="px-2 py-1 rounded bg-surface-panel hover:bg-surface-elevated border border-border-subtle hover:border-border-strong text-xs font-medium text-text-secondary hover:text-text-primary flex items-center gap-1.5 transition-colors max-w-full"
             >
               {currentDesign?.isBaseline && (
-                <Star className="w-3 h-3 text-status-warning fill-status-warning" />
+                <Star className="w-3 h-3 text-status-warning fill-status-warning shrink-0" />
               )}
-              <span className="truncate max-w-[110px] sm:max-w-[140px]">
+              <span className="truncate max-w-[68px] sm:max-w-[140px]">
                 {currentDesign?.name ?? "Baseline Design"}
               </span>
-              <ChevronDown className="w-3 h-3 opacity-60" />
+              <ChevronDown className="w-3 h-3 opacity-60 shrink-0" />
             </button>
 
             {isDesignDropdownOpen && (
@@ -238,14 +243,15 @@ export function WorkbenchHeader() {
         {/* Center: Command Palette Trigger */}
         <button
           onClick={() => setIsCommandPaletteOpen(true)}
-          className="flex items-center gap-2 px-3 py-1 rounded-full bg-surface-panel hover:bg-surface-elevated border border-border-subtle hover:border-violet/40 text-text-muted hover:text-text-primary transition-all max-w-xs w-full sm:w-64 justify-between"
+          aria-label="Open Command Palette"
+          className="flex items-center gap-2 px-2 sm:px-3 py-1 rounded-full bg-surface-panel hover:bg-surface-elevated border border-border-subtle hover:border-violet/40 text-text-muted hover:text-text-primary transition-all sm:max-w-xs sm:w-56 md:w-64 justify-between shrink-0"
           title="Open Command Palette (Ctrl+K)"
         >
           <div className="flex items-center gap-2 truncate">
             <Search className="w-3 h-3 text-violet shrink-0" />
-            <span className="text-[11px] truncate">Search commands...</span>
+            <span className="hidden sm:inline text-[11px] truncate">Search commands...</span>
           </div>
-          <kbd className="hidden sm:inline-block px-1.5 py-0.2 rounded border border-border-strong bg-surface-elevated text-[9px] font-mono text-text-muted">
+          <kbd className="hidden sm:inline-block px-1.5 py-0.2 rounded border border-border-strong bg-surface-elevated text-[9px] font-mono text-text-muted shrink-0">
             Ctrl K
           </kbd>
         </button>
@@ -335,35 +341,35 @@ export function WorkbenchHeader() {
 
       {/* Bottom Row: Grouped Workspace Navigation Bar */}
       <div className="h-10 px-3 sm:px-4 flex items-center justify-between gap-2 overflow-x-auto text-xs bg-surface-panel/40">
-        <nav className="flex items-center space-x-4 shrink-0">
+        <nav className="flex items-center space-x-2 xl:space-x-4 shrink-0" aria-label="Workspace tabs">
           {/* GROUP 1: DESIGN */}
           <div className="flex items-center space-x-1">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-text-muted font-bold mr-1">
+            <span className="hidden xl:inline text-[10px] font-mono uppercase tracking-wider text-text-muted font-bold mr-1">
               Design
             </span>
             <NavLink
               to={`/projects/${projectId}/designs/${activeDesignId}/map`}
               onClick={() => setCoverageOverlay({ isDockOpen: false })}
-              className={`px-2.5 py-1 rounded font-medium flex items-center gap-1.5 transition-colors ${
+              className={`px-2 xl:px-2.5 py-1 rounded font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                 isMapActive
                   ? "bg-violet/15 text-violet border border-violet/30 shadow-sm"
                   : "text-text-secondary hover:text-text-primary hover:bg-surface-elevated border border-transparent"
               }`}
             >
-              <Map className="w-3.5 h-3.5" />
+              <Map className="w-3.5 h-3.5 shrink-0" />
               <span>Map</span>
             </NavLink>
             <NavLink
               to={`/projects/${projectId}/designs/${activeDesignId}/topology`}
               className={({ isActive }) =>
-                `px-2.5 py-1 rounded font-medium flex items-center gap-1.5 transition-colors ${
+                `px-2 xl:px-2.5 py-1 rounded font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                   isActive
                     ? "bg-violet/15 text-violet border border-violet/30 shadow-sm"
                     : "text-text-secondary hover:text-text-primary hover:bg-surface-elevated border border-transparent"
                 }`
               }
             >
-              <Network className="w-3.5 h-3.5" />
+              <Network className="w-3.5 h-3.5 shrink-0" />
               <span>Topology</span>
             </NavLink>
           </div>
@@ -372,36 +378,36 @@ export function WorkbenchHeader() {
 
           {/* GROUP 2: PLAN */}
           <div className="flex items-center space-x-1">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-text-muted font-bold mr-1">
+            <span className="hidden xl:inline text-[10px] font-mono uppercase tracking-wider text-text-muted font-bold mr-1">
               Plan
             </span>
             <NavLink
               to={`/projects/${projectId}/designs/${activeDesignId}/addressing`}
               className={({ isActive }) =>
-                `px-2.5 py-1 rounded font-medium flex items-center gap-1.5 transition-colors ${
+                `px-2 xl:px-2.5 py-1 rounded font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                   isActive
                     ? "bg-violet/15 text-violet border border-violet/30 shadow-sm"
                     : "text-text-secondary hover:text-text-primary hover:bg-surface-elevated border border-transparent"
                 }`
               }
             >
-              <Binary className="w-3.5 h-3.5" />
+              <Binary className="w-3.5 h-3.5 shrink-0" />
               <span>Addressing</span>
             </NavLink>
             <NavLink
               to={`/projects/${projectId}/designs/${activeDesignId}/cost`}
               className={({ isActive }) =>
-                `px-2.5 py-1 rounded font-medium flex items-center gap-1.5 transition-colors ${
+                `px-2 xl:px-2.5 py-1 rounded font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                   isActive
                     ? "bg-violet/15 text-violet border border-violet/30 shadow-sm"
                     : "text-text-secondary hover:text-text-primary hover:bg-surface-elevated border border-transparent"
                 }`
               }
             >
-              <IndianRupee className="w-3.5 h-3.5" />
+              <IndianRupee className="w-3.5 h-3.5 shrink-0" />
               <span>Cost</span>
               {costStatus === "stale" && (
-                <span className="w-1.5 h-1.5 rounded-full bg-status-warning" title="Cost out of date" />
+                <span className="w-1.5 h-1.5 rounded-full bg-status-warning shrink-0" title="Cost out of date" />
               )}
             </NavLink>
           </div>
@@ -410,7 +416,7 @@ export function WorkbenchHeader() {
 
           {/* GROUP 3: ANALYSE */}
           <div className="flex items-center space-x-1">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-text-muted font-bold mr-1">
+            <span className="hidden xl:inline text-[10px] font-mono uppercase tracking-wider text-text-muted font-bold mr-1">
               Analyse
             </span>
             <button
@@ -421,32 +427,32 @@ export function WorkbenchHeader() {
                   navigate(`/projects/${projectId}/designs/${activeDesignId}/map`);
                 }
               }}
-              className={`px-2.5 py-1 rounded font-medium flex items-center gap-1.5 transition-colors ${
+              className={`px-2 xl:px-2.5 py-1 rounded font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                 isCoverageActive
                   ? "bg-violet/15 text-violet border border-violet/30 shadow-sm"
                   : "text-text-secondary hover:text-text-primary hover:bg-surface-elevated border border-transparent"
               }`}
             >
-              <Radio className="w-3.5 h-3.5" />
+              <Radio className="w-3.5 h-3.5 shrink-0" />
               <span>Coverage</span>
               {coverageStatus === "stale" && (
-                <span className="w-1.5 h-1.5 rounded-full bg-status-warning" title="Coverage out of date" />
+                <span className="w-1.5 h-1.5 rounded-full bg-status-warning shrink-0" title="Coverage out of date" />
               )}
             </button>
             <NavLink
               to={`/projects/${projectId}/designs/${activeDesignId}/simulation`}
               className={({ isActive }) =>
-                `px-2.5 py-1 rounded font-medium flex items-center gap-1.5 transition-colors ${
+                `px-2 xl:px-2.5 py-1 rounded font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                   isActive
                     ? "bg-violet/15 text-violet border border-violet/30 shadow-sm"
                     : "text-text-secondary hover:text-text-primary hover:bg-surface-elevated border border-transparent"
                 }`
               }
             >
-              <Activity className="w-3.5 h-3.5" />
+              <Activity className="w-3.5 h-3.5 shrink-0" />
               <span>Simulation</span>
               {simulationStatus === "stale" && (
-                <span className="w-1.5 h-1.5 rounded-full bg-status-warning" title="Simulation out of date" />
+                <span className="w-1.5 h-1.5 rounded-full bg-status-warning shrink-0" title="Simulation out of date" />
               )}
             </NavLink>
           </div>
@@ -455,60 +461,66 @@ export function WorkbenchHeader() {
 
           {/* GROUP 4: DELIVER */}
           <div className="flex items-center space-x-1">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-text-muted font-bold mr-1">
+            <span className="hidden xl:inline text-[10px] font-mono uppercase tracking-wider text-text-muted font-bold mr-1">
               Deliver
             </span>
             <NavLink
               to={`/projects/${projectId}/compare?a=${activeDesignId}`}
               className={({ isActive }) =>
-                `px-2.5 py-1 rounded font-medium flex items-center gap-1.5 transition-colors ${
+                `px-2 xl:px-2.5 py-1 rounded font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                   isActive
                     ? "bg-violet/15 text-violet border border-violet/30 shadow-sm"
                     : "text-text-secondary hover:text-text-primary hover:bg-surface-elevated border border-transparent"
                 }`
               }
             >
-              <GitCompare className="w-3.5 h-3.5" />
+              <GitCompare className="w-3.5 h-3.5 shrink-0" />
               <span>Compare</span>
             </NavLink>
             <NavLink
               to={`/projects/${projectId}/designs/${activeDesignId}/report`}
               className={({ isActive }) =>
-                `px-2.5 py-1 rounded font-medium flex items-center gap-1.5 transition-colors ${
+                `px-2 xl:px-2.5 py-1 rounded font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                   isActive
                     ? "bg-violet/15 text-violet border border-violet/30 shadow-sm"
                     : "text-text-secondary hover:text-text-primary hover:bg-surface-elevated border border-transparent"
                 }`
               }
             >
-              <FileText className="w-3.5 h-3.5" />
+              <FileText className="w-3.5 h-3.5 shrink-0" />
               <span>Report</span>
             </NavLink>
           </div>
         </nav>
 
         {/* Global links */}
-        <div className="hidden sm:flex items-center space-x-1 text-[11px] text-text-muted">
+        <div className="hidden md:flex items-center space-x-1 text-[11px] text-text-muted shrink-0">
           <Link
             to="/"
-            className="px-2 py-0.5 rounded hover:bg-surface-elevated hover:text-text-primary flex items-center gap-1 transition-colors"
+            title="Projects"
+            aria-label="Projects"
+            className="px-1.5 lg:px-2 py-0.5 rounded hover:bg-surface-elevated hover:text-text-primary flex items-center gap-1 transition-colors whitespace-nowrap"
           >
-            <FolderKanban className="w-3 h-3" />
-            <span>Projects</span>
+            <FolderKanban className="w-3 h-3 shrink-0" />
+            <span className="hidden xl:inline">Projects</span>
           </Link>
           <Link
             to="/catalog"
-            className="px-2 py-0.5 rounded hover:bg-surface-elevated hover:text-text-primary flex items-center gap-1 transition-colors"
+            title="Catalog"
+            aria-label="Catalog"
+            className="px-1.5 lg:px-2 py-0.5 rounded hover:bg-surface-elevated hover:text-text-primary flex items-center gap-1 transition-colors whitespace-nowrap"
           >
-            <Database className="w-3 h-3" />
-            <span>Catalog</span>
+            <Database className="w-3 h-3 shrink-0" />
+            <span className="hidden xl:inline">Catalog</span>
           </Link>
           <Link
             to="/settings"
-            className="px-2 py-0.5 rounded hover:bg-surface-elevated hover:text-text-primary flex items-center gap-1 transition-colors"
+            title="Settings"
+            aria-label="Settings"
+            className="px-1.5 lg:px-2 py-0.5 rounded hover:bg-surface-elevated hover:text-text-primary flex items-center gap-1 transition-colors whitespace-nowrap"
           >
-            <Settings className="w-3 h-3" />
-            <span>Settings</span>
+            <Settings className="w-3 h-3 shrink-0" />
+            <span className="hidden xl:inline">Settings</span>
           </Link>
         </div>
       </div>

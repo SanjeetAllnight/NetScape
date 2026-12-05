@@ -216,7 +216,7 @@ export function SimulationView() {
       <WorkbenchHeader />
 
       {/* Sub-Header Bar */}
-      <div className="h-12 border-b border-border-subtle bg-surface-panel/80 px-4 sm:px-6 flex items-center justify-between shrink-0">
+      <div className="min-h-12 py-2 border-b border-border-subtle bg-surface-panel/80 px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-3">
           <Activity className="w-4 h-4 text-violet" />
           <div>
@@ -270,7 +270,7 @@ export function SimulationView() {
       </div>
 
       {/* Assumptions and Model Limitations Bar */}
-      <div className="bg-surface-raised/60 border-b border-border-subtle px-6 py-2 flex items-center justify-between text-[11px] text-text-secondary">
+      <div className="bg-surface-raised/60 border-b border-border-subtle px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-text-secondary">
         <div className="flex items-center gap-2">
           <Info className="w-3.5 h-3.5 text-brand-electric flex-shrink-0" />
           <span>
@@ -301,9 +301,9 @@ export function SimulationView() {
       )}
 
       {/* Main 3-Column Layout */}
-      <div className="flex-1 flex overflow-hidden">
+      <main className="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
         {/* Left Rail (28%): Setup Configuration (Flows & Scenarios) */}
-        <div className="w-[28%] border-r border-border-subtle flex flex-col bg-surface-panel/40 overflow-hidden">
+        <div className="w-full lg:w-[28%] border-b lg:border-b-0 lg:border-r border-border-subtle flex flex-col bg-surface-panel/40 lg:overflow-hidden shrink-0">
           {/* Rail Tabs */}
           <div className="flex border-b border-border-subtle bg-surface-panel text-xs">
             <button
@@ -626,7 +626,7 @@ export function SimulationView() {
         </div>
 
         {/* Center Region (48%): Scenario Selector, Metrics Cards, and Flow Outcomes Table */}
-        <div className="w-[48%] border-r border-border-subtle flex flex-col overflow-hidden bg-surface-canvas">
+        <div className="w-full lg:w-[48%] border-b lg:border-b-0 lg:border-r border-border-subtle flex flex-col lg:overflow-hidden bg-surface-canvas shrink-0">
           {/* Scenario Tabs Bar */}
           <div className="h-11 border-b border-border-subtle bg-surface-panel/40 px-4 flex items-center gap-2 overflow-x-auto">
             <button
@@ -699,7 +699,7 @@ export function SimulationView() {
 
             {/* Metrics Cards Grid (4 Cards) */}
             {activeMetrics ? (
-              <div className="grid grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 {/* Reachability */}
                 <div className="p-3 rounded-lg border border-border-subtle bg-surface-panel/60">
                   <span className="text-[10px] uppercase font-semibold tracking-wider text-text-secondary block">
@@ -786,7 +786,7 @@ export function SimulationView() {
                   No flow results available. Click "Run Simulation" above to evaluate network paths.
                 </div>
               ) : (
-                <div className="border border-border-subtle rounded-lg overflow-hidden bg-surface-panel/30">
+                <div className="border border-border-subtle rounded-lg overflow-x-auto bg-surface-panel/30">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-surface-raised border-b border-border-subtle text-[10px] uppercase tracking-wider text-text-secondary font-semibold">
                       <tr>
@@ -834,7 +834,16 @@ export function SimulationView() {
                                 </span>
                               )}
                             </td>
-                            <td className="py-2 px-3">{fr.hopCount}</td>
+                            <td
+                              className="py-2 px-3"
+                              title={
+                                fr.reachable && fr.hopCount === 0
+                                  ? "Direct: subnet served directly by destination device (0 intermediate links)"
+                                  : undefined
+                              }
+                            >
+                              {fr.reachable && fr.hopCount === 0 ? "0 (direct)" : fr.hopCount}
+                            </td>
                             <td className="py-2 px-3">{fr.offeredDemandMbps} Mbps</td>
                             <td className="py-2 px-3">
                               {fr.bottleneckCapacityMbps !== null ? `${fr.bottleneckCapacityMbps} Mbps` : "—"}
@@ -857,7 +866,7 @@ export function SimulationView() {
         </div>
 
         {/* Right Rail (24%): Selected Flow Path & Latency Breakdown */}
-        <div className="w-[24%] flex flex-col bg-surface-panel/40 overflow-y-auto p-4 space-y-4">
+        <div className="w-full lg:w-[24%] flex flex-col bg-surface-panel/40 lg:overflow-y-auto p-4 space-y-4 shrink-0">
           <span className="text-xs font-semibold text-text-primary flex items-center gap-1.5">
             <Cpu className="w-3.5 h-3.5 text-brand-electric" />
             Path & Latency Details
@@ -1001,7 +1010,7 @@ export function SimulationView() {
             </div>
           )}
         </div>
-      </div>
+      </main>
 
       <AnalysisStatusStrip />
     </div>

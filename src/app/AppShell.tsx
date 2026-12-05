@@ -147,7 +147,8 @@ export function AppShell() {
             ) : (
               <>
                 <WifiOff className="w-3 h-3 text-status-warning" />
-                <span>Offline — local mode</span>
+                <span className="hidden sm:inline">Offline — local mode</span>
+                <span className="sm:hidden">Offline</span>
               </>
             )}
           </div>
@@ -156,42 +157,48 @@ export function AppShell() {
             <NavLink
               to="/"
               end
+              title="Projects"
+              aria-label="Projects"
               className={({ isActive }) =>
-                `px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
+                `px-2 md:px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
                   isActive
                     ? "bg-violet/15 text-violet border border-violet/30"
                     : "text-text-secondary hover:text-text-primary hover:bg-surface-panel"
                 }`
               }
             >
-              <Network className="w-3.5 h-3.5" />
-              Projects
+              <Network className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden md:inline">Projects</span>
             </NavLink>
             <NavLink
               to="/catalog"
+              title="Catalog"
+              aria-label="Catalog"
               className={({ isActive }) =>
-                `px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
+                `px-2 md:px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
                   isActive
                     ? "bg-violet/15 text-violet border border-violet/30"
                     : "text-text-secondary hover:text-text-primary hover:bg-surface-panel"
                 }`
               }
             >
-              <Database className="w-3.5 h-3.5" />
-              Catalog
+              <Database className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden md:inline">Catalog</span>
             </NavLink>
             <NavLink
               to="/settings"
+              title="Settings"
+              aria-label="Settings"
               className={({ isActive }) =>
-                `px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
+                `px-2 md:px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
                   isActive
                     ? "bg-violet/15 text-violet border border-violet/30"
                     : "text-text-secondary hover:text-text-primary hover:bg-surface-panel"
                 }`
               }
             >
-              <Settings className="w-3.5 h-3.5" />
-              Settings
+              <Settings className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden md:inline">Settings</span>
             </NavLink>
           </nav>
         </div>

@@ -267,7 +267,7 @@ export function AnalysisStatusStrip() {
         </div>
 
         {/* Center: Contextual Next Action Guidance */}
-        <div className="hidden lg:flex items-center gap-2 max-w-xl truncate text-[11px]">
+        <div className="hidden xl:flex items-center gap-2 max-w-xl truncate text-[11px]">
           <span className="w-1.5 h-1.5 rounded-full bg-violet shrink-0" />
           <span className="text-text-secondary truncate">{nextAction.prompt}</span>
           <button

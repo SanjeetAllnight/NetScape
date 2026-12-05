@@ -374,14 +374,14 @@ export async function loadDemoProject(
 
   const subnets = [subMgmt, subAcad, subWifi];
 
-  // 8. Logical Topology Layout (Top-down hierarchical tree)
+  // 8. Logical Topology Layout (Top-down hierarchical tree with clean spacing)
   const logicalLayout = {
-    [devRouter.id]: { x: 300, y: 50, coordinateSpace: "logical" as const },
-    [devServer.id]: { x: 100, y: 50, coordinateSpace: "logical" as const },
-    [devMainSwitch.id]: { x: 300, y: 160, coordinateSpace: "logical" as const },
-    [devAcadSwitch.id]: { x: 500, y: 160, coordinateSpace: "logical" as const },
-    [devQuadAp.id]: { x: 200, y: 280, coordinateSpace: "logical" as const },
-    [devLibAp.id]: { x: 500, y: 280, coordinateSpace: "logical" as const },
+    [devServer.id]: { x: 40, y: 40, coordinateSpace: "logical" as const },
+    [devRouter.id]: { x: 400, y: 40, coordinateSpace: "logical" as const },
+    [devMainSwitch.id]: { x: 240, y: 210, coordinateSpace: "logical" as const },
+    [devAcadSwitch.id]: { x: 640, y: 210, coordinateSpace: "logical" as const },
+    [devQuadAp.id]: { x: 140, y: 380, coordinateSpace: "logical" as const },
+    [devLibAp.id]: { x: 640, y: 380, coordinateSpace: "logical" as const },
   };
 
   // Commit all baseline entities in single batch
