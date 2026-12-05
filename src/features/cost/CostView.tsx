@@ -19,6 +19,7 @@ import { ProjectHeader } from "@/features/shell/ProjectHeader";
 import { AnalysisStatusStrip } from "@/features/shell/AnalysisStatusStrip";
 import { useDesignStore } from "@/stores/designStore";
 import { useAnalysisStore } from "@/stores/analysisStore";
+import { THEME_PALETTES, useThemeStore } from "@/stores/themeStore";
 import { getApplicationContainer } from "@/application/container";
 import { ProjectSettingsModal } from "@/features/settings/ProjectSettingsModal";
 import type { DesignId } from "@/contracts/primitives";
@@ -26,6 +27,8 @@ import type { CostEstimate } from "@/contracts/engines";
 
 export function CostView() {
   const { designId } = useParams<{ projectId: string; designId: string }>();
+  const theme = useThemeStore((s) => s.theme);
+  const palette = THEME_PALETTES[theme];
   const aggregate = useDesignStore((s) => s.aggregate);
 
   const costRecord = useAnalysisStore((s) => s.records.cost);
@@ -95,20 +98,20 @@ export function CostView() {
     const labourAmount = estimate.byCategory.labour?.amount ?? 0;
 
     const capexBreakdown = [
-      { name: "Hardware", amount: hwAmount, color: "#A78BFA", pct: capex > 0 ? (hwAmount / capex) * 100 : 0 },
-      { name: "Cabling", amount: cablingAmount, color: "#38BDF8", pct: capex > 0 ? (cablingAmount / capex) * 100 : 0 },
-      { name: "Termination", amount: terminationAmount, color: "#818CF8", pct: capex > 0 ? (terminationAmount / capex) * 100 : 0 },
-      { name: "Civil Work", amount: civilAmount, color: "#F59E0B", pct: capex > 0 ? (civilAmount / capex) * 100 : 0 },
-      { name: "Labour", amount: labourAmount, color: "#EF4444", pct: capex > 0 ? (labourAmount / capex) * 100 : 0 },
+      { name: "Hardware", amount: hwAmount, color: palette.accentHex, pct: capex > 0 ? (hwAmount / capex) * 100 : 0 },
+      { name: "Cabling", amount: cablingAmount, color: palette.statusInfoHex, pct: capex > 0 ? (cablingAmount / capex) * 100 : 0 },
+      { name: "Termination", amount: terminationAmount, color: palette.terminationChartHex, pct: capex > 0 ? (terminationAmount / capex) * 100 : 0 },
+      { name: "Civil Work", amount: civilAmount, color: palette.statusFiberHex, pct: capex > 0 ? (civilAmount / capex) * 100 : 0 },
+      { name: "Labour", amount: labourAmount, color: palette.statusErrorHex, pct: capex > 0 ? (labourAmount / capex) * 100 : 0 },
     ].filter((item) => item.amount > 0);
 
     const tcoComparison = [
-      { name: "Initial CAPEX", amount: capex, color: "#A78BFA", pct: tco > 0 ? (capex / tco) * 100 : 0 },
-      { name: `${horizon}-Yr OPEX`, amount: opexTotal, color: "#F59E0B", pct: tco > 0 ? (opexTotal / tco) * 100 : 0 },
+      { name: "Initial CAPEX", amount: capex, color: palette.accentHex, pct: tco > 0 ? (capex / tco) * 100 : 0 },
+      { name: `${horizon}-Yr OPEX`, amount: opexTotal, color: palette.statusFiberHex, pct: tco > 0 ? (opexTotal / tco) * 100 : 0 },
     ];
 
     return { capexBreakdown, tcoComparison };
-  }, [estimate]);
+  }, [estimate, palette]);
 
   return (
     <div className="flex-1 flex flex-col h-screen overflow-hidden bg-surface-canvas text-text-primary">
@@ -223,7 +226,7 @@ export function CostView() {
             <button
               onClick={handleCalculate}
               disabled={isCalculating}
-              className="px-4 py-2 rounded bg-brand-electric text-white text-xs font-semibold hover:bg-brand-electric/90 transition-colors shadow"
+              className="px-4 py-2 rounded bg-brand-electric text-carbon-deep text-xs font-semibold hover:bg-brand-electric/90 transition-colors shadow"
             >
               {isCalculating ? "Calculating..." : "Calculate Cost Estimate"}
             </button>

@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { Settings, HardDrive, Info, Activity, Cpu, Wifi, Laptop } from "lucide-react";
+import { Settings, HardDrive, Info, Activity, Cpu, Wifi, Laptop, Palette } from "lucide-react";
 import { NetScapeLogo } from "@/components/ui/NetScapeLogo";
+import { ThemeSelectorCards } from "@/components/ui/ThemeToggle";
 import { getApplicationContainer } from "@/application/container";
 import { useAnalysisStore } from "@/stores/analysisStore";
+import { THEME_PALETTES, useThemeStore } from "@/stores/themeStore";
 
 export type DiagnosticStatus =
   | "available"
@@ -104,6 +106,8 @@ function summarizeWorkerStatus(
 }
 
 export function SettingsPlaceholder() {
+  const theme = useThemeStore((s) => s.theme);
+  const activePalette = THEME_PALETTES[theme];
   const covStatus = useAnalysisStore((s) => s.status.coverage);
   const covError = useAnalysisStore((s) => s.errors.coverage);
   const simStatus = useAnalysisStore((s) => s.status.simulation);
@@ -404,8 +408,28 @@ export function SettingsPlaceholder() {
       </div>
 
       <div className="space-y-6">
+        {/* Theme & Appearance Preferences */}
+        <div className="p-5 rounded-xl bg-surface-raised border border-border-strong space-y-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <Palette className="w-4 h-4 text-violet" />
+              <div>
+                <h2 className="font-semibold text-sm text-text-primary">Workstation Theme &amp; Palette</h2>
+                <p className="text-[11px] text-text-muted mt-0.5">
+                  Soft Mint &amp; Pine Green loads cleanly on startup; switch to Carbon &amp; Electric Violet anytime.
+                </p>
+              </div>
+            </div>
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-violet/15 text-violet border border-violet/30">
+              Active: {activePalette.label}
+            </span>
+          </div>
+
+          <ThemeSelectorCards />
+        </div>
+
         {/* Read-Only Runtime Diagnostics */}
-        <div className="p-5 rounded-xl bg-surface-raised border border-border-strong space-y-5 shadow-xl">
+        <div className="p-5 rounded-xl bg-surface-raised border border-border-strong space-y-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <Activity className="w-4 h-4 text-violet" />
@@ -492,17 +516,26 @@ export function SettingsPlaceholder() {
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#121218] border border-[#3E3E50] text-[11px]">
-              <span className="w-3 h-3 rounded-full bg-[#121218] border border-white/20" />
-              <span className="font-mono">#121218 Carbon</span>
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-canvas border border-border-strong text-[11px]">
+              <span
+                className="w-3 h-3 rounded-full border border-border-strong"
+                style={{ backgroundColor: activePalette.canvasHex }}
+              />
+              <span className="font-mono text-text-primary">{activePalette.canvasHex} Canvas</span>
             </div>
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#242430] border border-[#3E3E50] text-[11px]">
-              <span className="w-3 h-3 rounded-full bg-[#242430] border border-white/20" />
-              <span className="font-mono">#242430 Slate</span>
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-panel border border-border-strong text-[11px]">
+              <span
+                className="w-3 h-3 rounded-full border border-border-strong"
+                style={{ backgroundColor: activePalette.surfaceHex }}
+              />
+              <span className="font-mono text-text-primary">{activePalette.surfaceHex} Surface</span>
             </div>
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-panel border border-border-subtle text-[11px]">
-              <span className="w-3 h-3 rounded-full bg-[#A78BFA]" />
-              <span className="font-mono text-violet font-semibold">#A78BFA Violet</span>
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-elevated border border-border-subtle text-[11px]">
+              <span
+                className="w-3 h-3 rounded-full"
+                style={{ backgroundColor: activePalette.accentHex }}
+              />
+              <span className="font-mono text-violet font-semibold">{activePalette.accentHex} Accent</span>
             </div>
           </div>
         </div>

@@ -10,7 +10,7 @@ export function NotFound() {
       <div className="mt-4">
         <Link
           to="/"
-          className="inline-flex items-center px-4 py-2 text-sm font-medium rounded bg-brand-electric text-white hover:bg-brand-electric/90"
+          className="inline-flex items-center px-4 py-2 text-sm font-medium rounded bg-brand-electric text-carbon-deep hover:bg-brand-electric/90"
         >
           Return to Projects
         </Link>

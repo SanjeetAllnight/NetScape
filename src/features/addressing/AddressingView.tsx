@@ -397,7 +397,7 @@ export function AddressingView() {
                   </button>
                   <button
                     type="submit"
-                    className="px-3 py-1.5 rounded bg-brand-electric text-white text-xs font-semibold hover:bg-brand-electric/90"
+                    className="px-3 py-1.5 rounded bg-brand-electric text-carbon-deep text-xs font-semibold hover:bg-brand-electric/90"
                   >
                     Save Requirement
                   </button>

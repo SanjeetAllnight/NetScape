@@ -182,7 +182,7 @@ export function CoverageDock() {
             <button
               onClick={handleRun}
               disabled={!canRun}
-              className="w-full py-2 rounded bg-brand-electric hover:bg-brand-electric/90 disabled:opacity-40 text-white font-semibold shadow flex items-center justify-center gap-1.5 transition-colors"
+              className="w-full py-2 rounded bg-brand-electric hover:bg-brand-electric/90 disabled:opacity-40 text-carbon-deep font-semibold shadow flex items-center justify-center gap-1.5 transition-colors"
             >
               <Wifi className="w-3.5 h-3.5" />
               {coverageRecord ? "Recalculate Coverage" : "Run Coverage Analysis"}

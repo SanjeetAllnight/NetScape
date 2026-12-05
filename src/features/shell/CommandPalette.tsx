@@ -23,10 +23,13 @@ import {
   RefreshCw,
   X,
   CornerDownLeft,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { useEditorStore } from "@/stores/editorStore";
 import { useDesignStore } from "@/stores/designStore";
 import { useActivityStore } from "@/stores/activityStore";
+import { THEME_PALETTES, useThemeStore } from "@/stores/themeStore";
 import { getApplicationContainer } from "@/application/container";
 import { openOrCreateDemoProject } from "@/demo/demoProject";
 import type { DesignId } from "@/contracts/primitives";
@@ -72,6 +75,8 @@ export function CommandPalette({
   const setCoverageOverlay = useEditorStore((s) => s.setCoverageOverlay);
   const setGuidedDemoStep = useEditorStore((s) => s.setGuidedDemoStep);
   const aggregate = useDesignStore((s) => s.aggregate);
+  const theme = useThemeStore((s) => s.theme);
+  const toggleTheme = useThemeStore((s) => s.toggleTheme);
 
   const activeProjectId = projectId ?? aggregate?.project.id;
   const activeDesignId = (designId ?? aggregate?.design.id) as DesignId | undefined;
@@ -359,6 +364,21 @@ export function CommandPalette({
         },
       },
       {
+        id: "action-toggle-theme",
+        kind: "action",
+        category: "VIEW",
+        label:
+          theme === "mint-light"
+            ? "Switch Theme to Carbon & Electric Violet (Dark)"
+            : "Switch Theme to Soft Mint & Pine Green (Light)",
+        description: `Current theme: ${THEME_PALETTES[theme].label}`,
+        icon: theme === "mint-light" ? Moon : Sun,
+        action: () => {
+          toggleTheme();
+          onClose();
+        },
+      },
+      {
         id: "action-activity",
         kind: "action",
         category: "VIEW",
@@ -436,6 +456,8 @@ export function CommandPalette({
     setCoverageOverlay,
     setGuidedDemoStep,
     aggregate?.design.name,
+    theme,
+    toggleTheme,
   ]);
 
   // Filter commands

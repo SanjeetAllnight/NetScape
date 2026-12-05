@@ -353,7 +353,7 @@ export function ProjectsView() {
           {filteredProjects.map((project) => (
             <div
               key={project.id}
-              className="group flex flex-col justify-between p-5 rounded-xl border border-border-subtle bg-surface-raised hover:border-violet/50 transition-all hover:shadow-xl hover:shadow-black/60"
+              className="group flex flex-col justify-between p-5 rounded-xl border border-border-subtle bg-surface-raised hover:border-violet/50 transition-all themed-card-hover"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">

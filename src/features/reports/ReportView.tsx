@@ -175,7 +175,7 @@ export function ReportView() {
   const renderFreshnessBadge = (status: ReportSectionStatus) => {
     if (status === "current") {
       return (
-        <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-400 border border-emerald-500/30 whitespace-nowrap">
+        <span className="inline-flex items-center gap-1 rounded bg-status-success/15 px-2 py-0.5 text-[11px] font-medium text-status-success border border-status-success/30 whitespace-nowrap">
           <CheckCircle2 className="h-3 w-3" />
           Current
         </span>
@@ -183,7 +183,7 @@ export function ReportView() {
     }
     if (status === "outOfDate") {
       return (
-        <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-400 border border-amber-500/30 whitespace-nowrap">
+        <span className="inline-flex items-center gap-1 rounded bg-status-warning/15 px-2 py-0.5 text-[11px] font-medium text-status-warning border border-status-warning/30 whitespace-nowrap">
           <Clock className="h-3 w-3" />
           Computed on an earlier version of the design
         </span>
@@ -250,12 +250,12 @@ export function ReportView() {
 
       {/* PDF Error Alert */}
       {pdfError && (
-        <div className="flex items-center justify-between border-b border-red-500/20 bg-red-500/10 px-6 py-2.5 text-xs text-red-400">
+        <div className="flex items-center justify-between border-b border-status-error/30 bg-status-error/10 px-6 py-2.5 text-xs text-status-error">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-red-400" />
+            <AlertTriangle className="h-4 w-4 text-status-error" />
             <span>{pdfError}</span>
           </div>
-          <button onClick={handleDownloadPdf} className="font-semibold underline hover:text-white">
+          <button onClick={handleDownloadPdf} className="font-semibold underline hover:opacity-80">
             Retry Download
           </button>
         </div>
@@ -409,9 +409,9 @@ export function ReportView() {
                               <span
                                 className={`inline-block px-2 py-0.5 rounded text-[10px] font-semibold border ${
                                   m.statusKind === "current"
-                                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                                    ? "bg-status-success/15 text-status-success border-status-success/30"
                                     : m.statusKind === "stale" || m.statusKind === "partial"
-                                    ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                                    ? "bg-status-warning/15 text-status-warning border-status-warning/30"
                                     : "bg-surface-raised text-text-muted border-border-subtle"
                                 }`}
                               >
@@ -768,7 +768,7 @@ export function ReportView() {
                   <div className="flex flex-wrap items-center gap-6 text-xs text-text-secondary">
                     <span>
                       Coverage Ratio (≥ {reportModel.coverage.result.minimumAcceptableRssiDbm} dBm):{" "}
-                      <strong className="text-emerald-400">
+                      <strong className="text-status-success">
                         {reportModel.coverage.result.coveragePercent.toFixed(1)}%
                       </strong>{" "}
                       <span className="text-text-muted font-mono">
@@ -932,9 +932,9 @@ export function ReportView() {
                                 </td>
                                 <td className="px-3 py-2 font-semibold whitespace-nowrap">
                                   {f.reachable ? (
-                                    <span className="text-emerald-400">REACHABLE</span>
+                                    <span className="text-status-success">REACHABLE</span>
                                   ) : (
-                                    <span className="text-red-400">UNREACHABLE</span>
+                                    <span className="text-status-error">UNREACHABLE</span>
                                   )}
                                 </td>
                                 <td className="px-3 py-2 text-[11px] font-mono text-text-secondary">{pathLabel}</td>
@@ -999,7 +999,7 @@ export function ReportView() {
                                       : "—"}
                                   </td>
                                   <td className="px-3 py-2 text-[10px] font-semibold">
-                                    <span className={reach === total && total > 0 ? "text-emerald-400" : "text-status-warning"}>
+                                    <span className={reach === total && total > 0 ? "text-status-success" : "text-status-warning"}>
                                       {outcome}
                                     </span>
                                   </td>

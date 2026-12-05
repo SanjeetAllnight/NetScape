@@ -482,7 +482,7 @@ export function ComparisonView() {
 
           {/* Design B Selector */}
           <div className="flex items-center gap-3">
-            <span className="text-xs font-bold text-[#38BDF8] w-16">Design B:</span>
+            <span className="text-xs font-bold text-status-info w-16">Design B:</span>
             <select
               value={selectedDesignIdB ?? ""}
               onChange={(e) => handleSelectB(e.target.value as DesignId)}
@@ -533,7 +533,7 @@ export function ComparisonView() {
                 <div className="flex items-center gap-4 font-mono">
                   <span>A: <strong className="text-text-primary">{structuralDiff?.deviceCountA ?? 0}</strong></span>
                   <span>B: <strong className="text-text-primary">{structuralDiff?.deviceCountB ?? 0}</strong></span>
-                  <span className={`font-bold ${(structuralDiff?.deviceCountB ?? 0) - (structuralDiff?.deviceCountA ?? 0) >= 0 ? "text-[#10B981]" : "text-[#EF4444]"}`}>
+                  <span className={`font-bold ${(structuralDiff?.deviceCountB ?? 0) - (structuralDiff?.deviceCountA ?? 0) >= 0 ? "text-status-success" : "text-status-error"}`}>
                     Δ {((structuralDiff?.deviceCountB ?? 0) - (structuralDiff?.deviceCountA ?? 0)) >= 0 ? "+" : ""}
                     {(structuralDiff?.deviceCountB ?? 0) - (structuralDiff?.deviceCountA ?? 0)}
                   </span>
@@ -545,7 +545,7 @@ export function ComparisonView() {
                 <div className="flex items-center gap-4 font-mono">
                   <span>A: <strong className="text-text-primary">{structuralDiff?.linkCountA ?? 0}</strong></span>
                   <span>B: <strong className="text-text-primary">{structuralDiff?.linkCountB ?? 0}</strong></span>
-                  <span className={`font-bold ${(structuralDiff?.linkCountB ?? 0) - (structuralDiff?.linkCountA ?? 0) >= 0 ? "text-[#10B981]" : "text-[#EF4444]"}`}>
+                  <span className={`font-bold ${(structuralDiff?.linkCountB ?? 0) - (structuralDiff?.linkCountA ?? 0) >= 0 ? "text-status-success" : "text-status-error"}`}>
                     Δ {((structuralDiff?.linkCountB ?? 0) - (structuralDiff?.linkCountA ?? 0)) >= 0 ? "+" : ""}
                     {(structuralDiff?.linkCountB ?? 0) - (structuralDiff?.linkCountA ?? 0)}
                   </span>
@@ -579,7 +579,7 @@ export function ComparisonView() {
                         <td className="py-2 px-3 text-right">{dg.countA}</td>
                         <td className="py-2 px-3 text-right">{dg.countB}</td>
                         <td className={`py-2 px-3 text-right font-bold ${
-                          dg.deltaBMinusA > 0 ? "text-[#10B981]" : dg.deltaBMinusA < 0 ? "text-[#EF4444]" : "text-text-muted"
+                          dg.deltaBMinusA > 0 ? "text-status-success" : dg.deltaBMinusA < 0 ? "text-status-error" : "text-text-muted"
                         }`}>
                           {dg.deltaBMinusA > 0 ? `+${dg.deltaBMinusA}` : dg.deltaBMinusA}
                         </td>
@@ -624,7 +624,7 @@ export function ComparisonView() {
                 <button
                   onClick={() => handleRunAnalysis("B", "cost")}
                   disabled={runningAnalysis === "B:cost"}
-                  className="px-2.5 py-1 rounded bg-[#38BDF8]/15 text-[#38BDF8] hover:bg-[#38BDF8]/25 text-[11px] font-medium flex items-center gap-1"
+                  className="px-2.5 py-1 rounded bg-status-info/15 text-status-info hover:bg-status-info/25 text-[11px] font-medium flex items-center gap-1"
                 >
                   <RefreshCw className={`w-3 h-3 ${runningAnalysis === "B:cost" ? "animate-spin" : ""}`} />
                   {analysesB.stale.cost ? "Recalculate B (Out of date)" : "Run Cost for B"}
@@ -674,7 +674,7 @@ export function ComparisonView() {
                 <button
                   onClick={() => handleRunAnalysis("B", "coverage")}
                   disabled={runningAnalysis === "B:coverage"}
-                  className="px-2.5 py-1 rounded bg-[#38BDF8]/15 text-[#38BDF8] hover:bg-[#38BDF8]/25 text-[11px] font-medium flex items-center gap-1"
+                  className="px-2.5 py-1 rounded bg-status-info/15 text-status-info hover:bg-status-info/25 text-[11px] font-medium flex items-center gap-1"
                 >
                   <RefreshCw className={`w-3 h-3 ${runningAnalysis === "B:coverage" ? "animate-spin" : ""}`} />
                   {analysesB.stale.coverage ? "Recompute B (Out of date)" : "Run Coverage for B"}
@@ -732,7 +732,7 @@ export function ComparisonView() {
                 <button
                   onClick={() => handleRunAnalysis("B", "simulation")}
                   disabled={runningAnalysis === "B:simulation"}
-                  className="px-2.5 py-1 rounded bg-[#38BDF8]/15 text-[#38BDF8] hover:bg-[#38BDF8]/25 text-[11px] font-medium flex items-center gap-1"
+                  className="px-2.5 py-1 rounded bg-status-info/15 text-status-info hover:bg-status-info/25 text-[11px] font-medium flex items-center gap-1"
                 >
                   <RefreshCw className={`w-3 h-3 ${runningAnalysis === "B:simulation" ? "animate-spin" : ""}`} />
                   {analysesB.stale.simulation ? "Re-run B (Out of date)" : "Run Simulation for B"}
@@ -808,7 +808,7 @@ function MetricComparisonTable({ metrics, formatValue, formatDelta }: MetricTabl
                 </td>
                 <td className="py-2.5 px-3 text-center font-sans">
                   {isBetterB && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#10B981] bg-[#10B981]/10 px-2 py-0.5 rounded border border-[#10B981]/30">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-status-success bg-status-success/10 px-2 py-0.5 rounded border border-status-success/30">
                       Design B
                     </span>
                   )}

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { Network, Database, Settings, Wifi, WifiOff, Search, History, Keyboard } from "lucide-react";
 import { NetScapeLogo } from "@/components/ui/NetScapeLogo";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { UpdatePrompt } from "@/features/shell/UpdatePrompt";
 import { CommandPalette } from "@/features/shell/CommandPalette";
 import { KeyboardShortcutsModal } from "@/features/shell/KeyboardShortcutsModal";
@@ -74,11 +75,11 @@ export function AppShell() {
   return (
     <div className="min-h-screen flex flex-col bg-surface-canvas text-text-primary">
       {/* Top Header */}
-      <header className="h-14 border-b border-border-subtle bg-surface-raised px-4 flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <NetScapeLogo className="w-8 h-8 shrink-0" />
-          <div className="flex items-baseline gap-2.5">
-            <span className="font-semibold text-base tracking-tight text-text-primary">
+      <header className="h-14 border-b border-border-subtle bg-surface-raised px-2.5 sm:px-4 flex items-center justify-between gap-2">
+        <div className="flex items-center space-x-2 sm:space-x-3 min-w-0">
+          <NetScapeLogo className="w-7 h-7 sm:w-8 sm:h-8 shrink-0" />
+          <div className="flex items-baseline gap-2.5 min-w-0">
+            <span className="font-semibold text-sm sm:text-base tracking-tight text-text-primary truncate">
               NetScape
             </span>
             <span className="text-xs text-text-muted hidden xl:inline whitespace-nowrap">
@@ -87,7 +88,7 @@ export function AppShell() {
           </div>
         </div>
 
-        <div className="flex items-center space-x-2 sm:space-x-3">
+        <div className="flex items-center space-x-1 sm:space-x-2 shrink-0">
           {/* Quick command search trigger */}
           <button
             onClick={() => setIsCommandPaletteOpen(true)}
@@ -126,6 +127,9 @@ export function AppShell() {
             <Keyboard className="w-3.5 h-3.5" />
           </button>
 
+          {/* Theme Switcher */}
+          <ThemeToggle compact />
+
           {/* Online / Offline status badge */}
           <div
             title={
@@ -133,7 +137,7 @@ export function AppShell() {
                 ? "Online — search & basemap tiles available"
                 : "Offline — local edits and calculations remain fully available"
             }
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded border text-[11px] font-medium transition-colors ${
+            className={`flex items-center gap-1.5 px-1.5 sm:px-2.5 py-1 rounded border text-[11px] font-medium transition-colors ${
               isOnline
                 ? "text-status-success border-status-success/30 bg-status-success/10"
                 : "text-status-warning border-status-warning/30 bg-status-warning/10"
@@ -153,14 +157,14 @@ export function AppShell() {
             )}
           </div>
 
-          <nav className="flex items-center space-x-1 sm:space-x-2">
+          <nav className="flex items-center space-x-0.5 sm:space-x-1.5">
             <NavLink
               to="/"
               end
               title="Projects"
               aria-label="Projects"
               className={({ isActive }) =>
-                `px-2 md:px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
+                `px-1.5 sm:px-2 md:px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
                   isActive
                     ? "bg-violet/15 text-violet border border-violet/30"
                     : "text-text-secondary hover:text-text-primary hover:bg-surface-panel"
@@ -175,7 +179,7 @@ export function AppShell() {
               title="Catalog"
               aria-label="Catalog"
               className={({ isActive }) =>
-                `px-2 md:px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
+                `px-1.5 sm:px-2 md:px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
                   isActive
                     ? "bg-violet/15 text-violet border border-violet/30"
                     : "text-text-secondary hover:text-text-primary hover:bg-surface-panel"
@@ -190,7 +194,7 @@ export function AppShell() {
               title="Settings"
               aria-label="Settings"
               className={({ isActive }) =>
-                `px-2 md:px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
+                `px-1.5 sm:px-2 md:px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
                   isActive
                     ? "bg-violet/15 text-violet border border-violet/30"
                     : "text-text-secondary hover:text-text-primary hover:bg-surface-panel"

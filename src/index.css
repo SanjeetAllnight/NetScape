@@ -2,7 +2,127 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root,
+[data-theme="mint-light"] {
+  /* Soft Mint + Pine Green (Default Light Workstation Theme) */
+  --rgb-carbon-deep: 255 255 255;
+  --rgb-carbon: 237 251 243;
+  --rgb-carbon-elevated: 244 252 247;
+  --rgb-slate-dark: 255 255 255;
+  --rgb-slate-panel: 203 238 219;
+  --rgb-slate-elevated: 221 245 232;
+  --rgb-slate-muted: 47 94 73;
+  --rgb-slate-subtle: 244 252 247;
+
+  --rgb-violet: 11 79 54;
+  --rgb-violet-hover: 14 99 68;
+  --rgb-violet-active: 8 61 42;
+  --rgb-mint: 5 150 105;
+  --rgb-mint-bright: 46 229 157;
+
+  --rgb-surface-canvas: 237 251 243;
+  --rgb-surface-deep: 225 246 234;
+  --rgb-surface-raised: 255 255 255;
+  --rgb-surface-panel: 244 252 247;
+  --rgb-surface-elevated: 221 245 232;
+  --rgb-surface-input: 244 252 247;
+
+  --rgb-border-subtle: 181 226 202;
+  --rgb-border-strong: 126 197 160;
+  --rgb-border-focus: 11 79 54;
+
+  --rgb-text-primary: 7 48 33;
+  --rgb-text-secondary: 47 94 73;
+  --rgb-text-muted: 71 115 95;
+  --rgb-text-disabled: 127 168 149;
+
+  --rgb-status-success: 5 150 105;
+  --rgb-status-warning: 180 83 9;
+  --rgb-status-error: 220 38 38;
+  --rgb-status-info: 2 132 199;
+  --rgb-status-stale: 180 83 9;
+
+  /* Resolved Color Variables */
+  --color-carbon-deep: #FFFFFF;
+  --color-carbon: #EDFBF3;
+  --color-slate-panel: #CBEEDB;
+  --color-slate-elevated: #DDF5E8;
+  --color-slate-muted: #2F5E49;
+
+  --color-violet: #0B4F36;
+  --color-violet-hover: #0E6344;
+  --color-violet-tint: rgba(11, 79, 54, 0.12);
+  --color-mint: #059669;
+  --color-mint-bright: #2EE59D;
+
+  --color-brand-midnight: #E1F6EA;
+  --color-brand-electric: #0B4F36;
+  --color-brand-cantaloupe: #B45309;
+
+  --color-surface-canvas: #EDFBF3;
+  --color-surface-deep: #E1F6EA;
+  --color-surface-raised: #FFFFFF;
+  --color-surface-panel: #F4FCF7;
+  --color-surface-elevated: #DDF5E8;
+  --color-surface-input: #F4FCF7;
+
+  --color-border-subtle: #B5E2CA;
+  --color-border-strong: #7EC5A0;
+
+  --color-text-primary: #073021;
+  --color-text-secondary: #2F5E49;
+  --color-text-muted: #47735F;
+  --color-text-disabled: #7FA895;
+
+  --color-status-success: #059669;
+  --color-status-warning: #B45309;
+  --color-status-error: #DC2626;
+  --color-status-info: #0284C7;
+  --color-status-stale: #B45309;
+
+  --shadow-card: 0 12px 24px -10px rgba(7, 48, 33, 0.14);
+}
+
+[data-theme="carbon-dark"] {
+  /* Carbon & Electric Violet (Dark Workstation Theme) */
+  --rgb-carbon-deep: 11 11 16;
+  --rgb-carbon: 18 18 24;
+  --rgb-carbon-elevated: 24 24 34;
+  --rgb-slate-dark: 36 36 48;
+  --rgb-slate-panel: 36 36 48;
+  --rgb-slate-elevated: 48 48 61;
+  --rgb-slate-muted: 133 133 150;
+  --rgb-slate-subtle: 26 26 36;
+
+  --rgb-violet: 167 139 250;
+  --rgb-violet-hover: 185 164 255;
+  --rgb-violet-active: 144 101 247;
+  --rgb-mint: 16 185 129;
+  --rgb-mint-bright: 52 211 153;
+
+  --rgb-surface-canvas: 18 18 24;
+  --rgb-surface-deep: 11 11 16;
+  --rgb-surface-raised: 36 36 48;
+  --rgb-surface-panel: 36 36 48;
+  --rgb-surface-elevated: 48 48 61;
+  --rgb-surface-input: 26 26 36;
+
+  --rgb-border-subtle: 42 42 56;
+  --rgb-border-strong: 62 62 80;
+  --rgb-border-focus: 167 139 250;
+
+  --rgb-text-primary: 234 234 242;
+  --rgb-text-secondary: 133 133 150;
+  --rgb-text-muted: 107 107 126;
+  --rgb-text-disabled: 75 75 90;
+
+  --rgb-status-success: 16 185 129;
+  --rgb-status-warning: 245 158 11;
+  --rgb-status-error: 239 68 68;
+  --rgb-status-info: 56 189 248;
+  --rgb-status-stale: 245 158 11;
+
+  /* Resolved Color Variables */
   --color-carbon-deep: #0B0B10;
   --color-carbon: #121218;
   --color-slate-panel: #242430;
@@ -12,6 +132,8 @@
   --color-violet: #A78BFA;
   --color-violet-hover: #B9A4FF;
   --color-violet-tint: rgba(167, 139, 250, 0.12);
+  --color-mint: #10B981;
+  --color-mint-bright: #34D399;
 
   --color-brand-midnight: #0B0B10;
   --color-brand-electric: #A78BFA;
@@ -37,6 +159,8 @@
   --color-status-error: #EF4444;
   --color-status-info: #38BDF8;
   --color-status-stale: #F59E0B;
+
+  --shadow-card: 0 20px 25px -5px rgba(0, 0, 0, 0.6);
 }
 
 body {
@@ -51,10 +175,10 @@ code, kbd, samp, pre {
   font-family: "Noto Sans Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* Slim CAD/Engineering Dark Scrollbars */
+/* Slim CAD/Engineering Theme-Aware Scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #3E3E50 #121218;
+  scrollbar-color: var(--color-border-strong) var(--color-surface-canvas);
 }
 
 ::-webkit-scrollbar {
@@ -63,16 +187,57 @@ code, kbd, samp, pre {
 }
 
 ::-webkit-scrollbar-track {
-  background: #121218;
+  background: var(--color-surface-canvas);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #30303D;
+  background: var(--color-border-subtle);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3E3E50;
+  background: var(--color-border-strong);
+}
+
+/* Leaflet & React Flow Theme Adaptation */
+.leaflet-container {
+  background: var(--color-surface-canvas) !important;
+  color: var(--color-text-primary);
+  font-family: inherit !important;
+}
+
+.leaflet-bar a,
+.leaflet-control-attribution {
+  background-color: var(--color-surface-raised) !important;
+  color: var(--color-text-primary) !important;
+  border-color: var(--color-border-subtle) !important;
+}
+
+.leaflet-bar a:hover {
+  background-color: var(--color-surface-elevated) !important;
+}
+
+.leaflet-control-attribution a {
+  color: var(--color-violet) !important;
+}
+
+.react-flow__controls-button {
+  background-color: var(--color-surface-raised) !important;
+  color: var(--color-text-primary) !important;
+  border-bottom-color: var(--color-border-subtle) !important;
+  fill: currentColor !important;
+}
+
+.react-flow__controls-button:hover {
+  background-color: var(--color-surface-elevated) !important;
+}
+
+.react-flow__controls-button svg {
+  fill: currentColor !important;
+}
+
+.themed-card-hover:hover {
+  box-shadow: var(--shadow-card);
 }
 
 /* Reduced motion preference */

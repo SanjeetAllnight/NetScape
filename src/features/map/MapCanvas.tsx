@@ -4,6 +4,7 @@ import "@geoman-io/leaflet-geoman-free";
 import { useDesignStore } from "@/stores/designStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useAnalysisStore } from "@/stores/analysisStore";
+import { THEME_PALETTES, useThemeStore, type ThemePalette } from "@/stores/themeStore";
 import { getApplicationContainer } from "@/application/container";
 import { makeGeoPoint, localPointToGeo } from "@/domain/geo/localFrame";
 import type { Device, Obstacle, Link } from "@/contracts/domain";
@@ -21,31 +22,46 @@ const OBSTACLE_STYLES: Record<ObstacleMaterial, { color: string; fillColor: stri
 };
 
 // Device SVG Icons
-function getDeviceSvg(type: DeviceType, isSelected: boolean): string {
-  const stroke = isSelected ? "#B9A4FF" : "#A78BFA";
-  const bg = isSelected ? "#30303D" : "#242430";
+function getDeviceSvg(type: DeviceType, isSelected: boolean, palette: ThemePalette): string {
+  const stroke = isSelected
+    ? palette.isDark
+      ? palette.accentHoverHex
+      : palette.mintBrightHex
+    : palette.isDark
+    ? palette.accentHex
+    : palette.mintHex;
+  const bg = isSelected
+    ? palette.isDark
+      ? palette.surfaceElevatedHex
+      : palette.accentHex
+    : palette.isDark
+    ? palette.surfaceHex
+    : palette.surfaceHex;
+  const iconStroke = isSelected && !palette.isDark ? palette.accentFgHex : isSelected ? palette.accentHoverHex : palette.accentHex;
   const size = 32;
 
   let iconInner = "";
   if (type === "router") {
-    iconInner = `<circle cx="16" cy="16" r="6" stroke="${stroke}" stroke-width="2" fill="none"/>
-                 <path d="M16 6v4M16 22v4M6 16h4M22 16h4" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>`;
+    iconInner = `<circle cx="16" cy="16" r="6" stroke="${iconStroke}" stroke-width="2" fill="none"/>
+                 <path d="M16 6v4M16 22v4M6 16h4M22 16h4" stroke="${iconStroke}" stroke-width="2" stroke-linecap="round"/>`;
   } else if (type === "switch") {
-    iconInner = `<rect x="7" y="10" width="18" height="12" rx="2" stroke="${stroke}" stroke-width="2" fill="none"/>
-                 <path d="M10 16h4M18 16h4M12 14l-2 2 2 2M20 14l2 2-2 2" stroke="${stroke}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+    iconInner = `<rect x="7" y="10" width="18" height="12" rx="2" stroke="${iconStroke}" stroke-width="2" fill="none"/>
+                 <path d="M10 16h4M18 16h4M12 14l-2 2 2 2M20 14l2 2-2 2" stroke="${iconStroke}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
   } else if (type === "accessPoint") {
-    iconInner = `<path d="M9 13a10 10 0 0 1 14 0M12 16a6 6 0 0 1 8 0M15.5 19.5a1 1 0 1 1 1 0" stroke="${stroke}" stroke-width="2" stroke-linecap="round" fill="none"/>`;
+    iconInner = `<path d="M9 13a10 10 0 0 1 14 0M12 16a6 6 0 0 1 8 0M15.5 19.5a1 1 0 1 1 1 0" stroke="${iconStroke}" stroke-width="2" stroke-linecap="round" fill="none"/>`;
   } else {
     // server
-    iconInner = `<rect x="7" y="8" width="18" height="6" rx="1.5" stroke="${stroke}" stroke-width="1.5" fill="none"/>
-                 <rect x="7" y="18" width="18" height="6" rx="1.5" stroke="${stroke}" stroke-width="1.5" fill="none"/>
-                 <circle cx="10" cy="11" r="1" fill="${stroke}"/>
-                 <circle cx="10" cy="21" r="1" fill="${stroke}"/>`;
+    iconInner = `<rect x="7" y="8" width="18" height="6" rx="1.5" stroke="${iconStroke}" stroke-width="1.5" fill="none"/>
+                 <rect x="7" y="18" width="18" height="6" rx="1.5" stroke="${iconStroke}" stroke-width="1.5" fill="none"/>
+                 <circle cx="10" cy="11" r="1" fill="${iconStroke}"/>
+                 <circle cx="10" cy="21" r="1" fill="${iconStroke}"/>`;
   }
 
   const shadow = isSelected
-    ? "box-shadow: 0 0 0 2px #A78BFA, 0 4px 14px rgba(0,0,0,0.8);"
-    : "box-shadow: 0 4px 12px rgba(0,0,0,0.6);";
+    ? `box-shadow: 0 0 0 2px ${stroke}, 0 6px 14px rgba(0,0,0,0.28);`
+    : palette.isDark
+    ? "box-shadow: 0 4px 12px rgba(0,0,0,0.6);"
+    : "box-shadow: 0 3px 10px rgba(7,48,33,0.18);";
 
   return `
     <div style="
@@ -70,6 +86,11 @@ function getDeviceSvg(type: DeviceType, isSelected: boolean): string {
 export function MapCanvas() {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
+
+  const theme = useThemeStore((s) => s.theme);
+  const palette = THEME_PALETTES[theme];
+  const paletteRef = useRef(palette);
+  paletteRef.current = palette;
 
   const aggregate = useDesignStore((s) => s.aggregate);
   const activeTool = useEditorStore((s) => s.activeTool);
@@ -172,13 +193,13 @@ export function MapCanvas() {
           totalM += map.distance(pts[i - 1]!, pts[i]!);
         }
         if (pts.length >= 2) {
-          L.polyline(pts, { color: "#A78BFA", weight: 2.5, dashArray: "6, 6" }).addTo(layer);
+          L.polyline(pts, { color: paletteRef.current.accentHex, weight: 2.5, dashArray: "6, 6" }).addTo(layer);
         }
         pts.forEach((pt, idx) => {
           const marker = L.circleMarker(pt, {
             radius: 4,
-            color: "#A78BFA",
-            fillColor: "#0B0B10",
+            color: paletteRef.current.accentHex,
+            fillColor: paletteRef.current.surfaceHex,
             fillOpacity: 1,
             weight: 2,
           }).addTo(layer);
@@ -453,15 +474,15 @@ export function MapCanvas() {
     );
 
     const boundaryPoly = L.polygon(latlngs, {
-      color: "#A78BFA",
+      color: palette.accentHex,
       weight: 2,
       dashArray: "6, 8",
-      fillColor: "#A78BFA",
+      fillColor: palette.accentHex,
       fillOpacity: 0.08,
       interactive: false,
     });
     group.addLayer(boundaryPoly);
-  }, [aggregate?.region.boundary]);
+  }, [aggregate?.region.boundary, palette]);
 
   // Declarative Obstacles Render
   useEffect(() => {
@@ -519,17 +540,17 @@ export function MapCanvas() {
 
       const isSelected = selectedEntity?.type === "link" && selectedEntity.id === link.id;
 
-      let color = "#38BDF8"; // copper (sky)
+      let color = palette.statusInfoHex; // copper (sky)
       let dashArray: string | undefined = undefined;
       if (link.medium === "fiber") {
-        color = "#F59E0B"; // optical fiber (amber)
+        color = palette.statusFiberHex; // optical fiber (amber)
       } else if (link.medium === "wireless") {
-        color = "#10B981"; // wireless (emerald)
+        color = palette.statusSuccessHex; // wireless (emerald)
         dashArray = "6, 8";
       }
 
       const polyline = L.polyline(latlngs, {
-        color: isSelected ? "#A78BFA" : color,
+        color: isSelected ? palette.accentHex : color,
         weight: isSelected ? 4 : 2.5,
         dashArray,
         opacity: 0.9,
@@ -542,7 +563,7 @@ export function MapCanvas() {
 
       group.addLayer(polyline);
     }
-  }, [aggregate?.linksById, aggregate?.devicesById, selectedEntity]);
+  }, [aggregate?.linksById, aggregate?.devicesById, selectedEntity, palette]);
 
   // Declarative Devices Render
   useEffect(() => {
@@ -561,7 +582,7 @@ export function MapCanvas() {
 
       const customIcon = L.divIcon({
         className: "custom-device-icon",
-        html: getDeviceSvg(device.type, isSelected),
+        html: getDeviceSvg(device.type, isSelected, palette),
         iconSize: [32, 32],
         iconAnchor: [16, 16],
       });
@@ -621,14 +642,14 @@ export function MapCanvas() {
 
       group.addLayer(marker);
     }
-  }, [aggregate?.devicesById, selectedEntity]);
+  }, [aggregate?.devicesById, selectedEntity, palette]);
 
   return (
     <div
       ref={mapContainerRef}
       className="w-full h-full relative outline-none bg-surface-canvas"
       style={{
-        backgroundImage: "radial-gradient(#2A2A38 1px, transparent 1px)",
+        backgroundImage: `radial-gradient(${palette.borderSubtleHex} 1px, transparent 1px)`,
         backgroundSize: "24px 24px",
       }}
     />

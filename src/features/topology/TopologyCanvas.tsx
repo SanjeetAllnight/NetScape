@@ -18,6 +18,7 @@ import { DeviceTopologyNode } from "./DeviceTopologyNode";
 import { useDesignStore } from "@/stores/designStore";
 import { useEditorStore } from "@/stores/editorStore";
 import { useAnalysisStore } from "@/stores/analysisStore";
+import { THEME_PALETTES, useThemeStore } from "@/stores/themeStore";
 import { getApplicationContainer } from "@/application/container";
 import { suggestLogicalPosition } from "@/domain";
 import type { DeviceId, LogicalPoint } from "@/contracts/primitives";
@@ -41,6 +42,8 @@ export function TopologyCanvas({
   showMiniMap = true,
   highlightMode = "all",
 }: TopologyCanvasProps) {
+  const theme = useThemeStore((s) => s.theme);
+  const palette = THEME_PALETTES[theme];
   const aggregate = useDesignStore((s) => s.aggregate);
   const selectedEntity = useEditorStore((s) => s.selectedEntity);
   const setSelectedEntity = useEditorStore((s) => s.setSelectedEntity);
@@ -104,13 +107,13 @@ export function TopologyCanvas({
         },
         style: {
           opacity: isDimmed ? 0.3 : 1,
-          outline: isFailed ? "2px solid #EF4444" : undefined,
+          outline: isFailed ? `2px solid ${palette.statusErrorHex}` : undefined,
           borderRadius: isFailed ? "8px" : undefined,
         },
         selected: selectedEntity?.type === "device" && selectedEntity.id === dev.id,
       };
     });
-  }, [aggregate, selectedEntity, highlightMode, highlightSets]);
+  }, [aggregate, selectedEntity, highlightMode, highlightSets, palette.statusErrorHex]);
 
   // Compute React Flow edges from aggregate links
   const initialEdges: Edge[] = useMemo(() => {
@@ -126,11 +129,11 @@ export function TopologyCanvas({
         (highlightMode === "connections" && selectedEntity?.type === "device" && !isConnHighlighted) ||
         (highlightMode === "simulation" && highlightSets.activeLinks.size > 0 && !isSimHighlighted);
 
-      let stroke = "#38BDF8"; // copper (sky)
-      if (link.medium === "fiber") stroke = "#F59E0B"; // fiber (amber)
-      if (link.medium === "wireless") stroke = "#10B981"; // wireless (emerald)
-      if (isFailed) stroke = "#EF4444";
-      else if (isSelected || isSimHighlighted || isConnHighlighted) stroke = "#A78BFA";
+      let stroke = palette.statusInfoHex; // copper (sky)
+      if (link.medium === "fiber") stroke = palette.statusFiberHex; // fiber (amber)
+      if (link.medium === "wireless") stroke = palette.statusSuccessHex; // wireless (emerald)
+      if (isFailed) stroke = palette.statusErrorHex;
+      else if (isSelected || isSimHighlighted || isConnHighlighted) stroke = palette.accentHex;
 
       return {
         id: link.id,
@@ -139,8 +142,8 @@ export function TopologyCanvas({
         animated: link.medium === "wireless" || isSimHighlighted,
         selected: isSelected,
         label: isFailed ? `${link.medium} (FAILED)` : isSelected ? `${link.medium} (Selected)` : link.medium,
-        labelStyle: { fill: "#EAEAF2", fontSize: 10, fontFamily: "monospace" },
-        labelBgStyle: { fill: "#242430", fillOpacity: 0.95, stroke: "#3E3E50" },
+        labelStyle: { fill: palette.textPrimaryHex, fontSize: 10, fontFamily: "monospace" },
+        labelBgStyle: { fill: palette.surfaceHex, fillOpacity: 0.95, stroke: palette.borderStrongHex },
         labelBgPadding: [6, 3] as [number, number],
         labelBgBorderRadius: 4,
         style: {
@@ -151,7 +154,7 @@ export function TopologyCanvas({
         },
       };
     });
-  }, [aggregate, selectedEntity, highlightMode, highlightSets]);
+  }, [aggregate, selectedEntity, highlightMode, highlightSets, palette]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
@@ -253,15 +256,15 @@ export function TopologyCanvas({
         maxZoom={2.5}
         className="bg-surface-canvas"
       >
-        <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="#2A2A38" />
+        <Background variant={BackgroundVariant.Dots} gap={24} size={1} color={palette.borderSubtleHex} />
         {showControls && (
-          <Controls className="!bg-surface-raised !border-border-strong !shadow-xl !rounded-lg text-text-primary" />
+          <Controls className="!bg-surface-raised !border-border-strong !shadow-md !rounded-lg text-text-primary" />
         )}
         {showMiniMap && (
           <MiniMap
-            className="!bg-surface-raised !border-border-strong !rounded-xl !overflow-hidden !shadow-2xl"
-            nodeColor="#A78BFA"
-            maskColor="rgba(11, 11, 16, 0.75)"
+            className="!bg-surface-raised !border-border-strong !rounded-xl !overflow-hidden !shadow-md"
+            nodeColor={palette.accentHex}
+            maskColor={palette.isDark ? "rgba(11, 11, 16, 0.75)" : "rgba(237, 251, 243, 0.75)"}
           />
         )}
       </ReactFlow>

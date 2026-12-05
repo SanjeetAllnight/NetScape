@@ -26,6 +26,7 @@ import {
   Keyboard,
 } from "lucide-react";
 import { NetScapeLogo } from "@/components/ui/NetScapeLogo";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useDesignStore } from "@/stores/designStore";
 import { useAnalysisStore } from "@/stores/analysisStore";
 import { useEditorStore } from "@/stores/editorStore";
@@ -326,6 +327,9 @@ export function WorkbenchHeader() {
           >
             <Keyboard className="w-3.5 h-3.5" />
           </button>
+
+          {/* Theme Switcher */}
+          <ThemeToggle compact />
 
           {/* Project Settings Trigger */}
           <button

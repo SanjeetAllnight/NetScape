@@ -719,7 +719,7 @@ export function SimulationView() {
                         {activeMetrics.unreachableFlowCount} unreachable
                       </span>
                     ) : (
-                      <span className="text-[#10B981] font-medium">100% reachable</span>
+                      <span className="text-status-success font-medium">100% reachable</span>
                     )}
                   </span>
                 </div>
@@ -821,11 +821,11 @@ export function SimulationView() {
                             </td>
                             <td className="py-2 px-3 font-sans">
                               {fr.reachable ? (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#10B981] bg-[#10B981]/10 px-1.5 py-0.5 rounded border border-[#10B981]/30">
+                                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-status-success bg-status-success/10 px-1.5 py-0.5 rounded border border-status-success/30">
                                   Reachable
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#EF4444] bg-[#EF4444]/10 px-1.5 py-0.5 rounded border border-[#EF4444]/30">
+                                <span className="inline-flex items-center gap-1 text-[10px] font-medium text-status-error bg-status-error/10 px-1.5 py-0.5 rounded border border-status-error/30">
                                   Unreachable (
                                   {fr.unreachableReason === "missingServingDevice"
                                     ? "no serving device"
@@ -885,9 +885,9 @@ export function SimulationView() {
                 <div className="pt-1 flex items-center justify-between text-[11px]">
                   <span className="text-text-muted">Status:</span>
                   {activeSelectedFlow.reachable ? (
-                    <span className="text-[#10B981] font-semibold">Reachable</span>
+                    <span className="text-status-success font-semibold">Reachable</span>
                   ) : (
-                    <span className="text-[#EF4444] font-semibold">
+                    <span className="text-status-error font-semibold">
                       Unreachable (
                       {activeSelectedFlow.unreachableReason === "missingServingDevice"
                         ? "no serving device"
