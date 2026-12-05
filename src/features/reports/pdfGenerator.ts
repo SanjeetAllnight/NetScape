@@ -44,7 +44,7 @@ export async function generateEngineeringReportPdf(
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(14);
-    doc.setTextColor(2, 7, 10); // Midnight Black
+    doc.setTextColor(18, 18, 24); // Carbon
     doc.text(title, margin, currentY);
 
     if (badge) {
@@ -53,15 +53,15 @@ export async function generateEngineeringReportPdf(
           ? [16, 185, 129] // Emerald
           : badge.type === "stale"
           ? [245, 158, 11] // Amber
-          : [148, 163, 184]; // Gray
+          : [100, 116, 139]; // Slate
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(9);
+      doc.setFontSize(8.5);
       doc.setTextColor(badgeColor[0]!, badgeColor[1]!, badgeColor[2]!);
-      doc.text(`[${badge.text}]`, margin + doc.getTextWidth(title) + 4, currentY);
+      doc.text(`[${badge.text}]`, pageWidth - margin, currentY, { align: "right" });
     }
 
     currentY += 4;
-    doc.setDrawColor(2, 151, 222); // Electric Blue accent line
+    doc.setDrawColor(167, 139, 250); // Electric Violet accent line
     doc.setLineWidth(0.6);
     doc.line(margin, currentY, margin + contentWidth, currentY);
     currentY += 8;
@@ -78,12 +78,12 @@ export async function generateEngineeringReportPdf(
   // ----------------------------------------------------
   // SECTION 1: Cover and Project/Design Summary
   // ----------------------------------------------------
-  doc.setFillColor(2, 7, 10); // Midnight Black
+  doc.setFillColor(18, 18, 24); // Carbon
   doc.rect(margin, currentY, contentWidth, 32, "F");
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(18);
-  doc.setTextColor(2, 151, 222); // Electric Blue
+  doc.setTextColor(167, 139, 250); // Electric Violet
   doc.text("NETSCAPE ENGINEERING REPORT", margin + 8, currentY + 12);
 
   doc.setFont("helvetica", "normal");
@@ -636,12 +636,14 @@ export async function generateEngineeringReportPdf(
   doc.setTextColor(100, 116, 139);
 
   report.disclaimers.forEach((d) => {
-    if (currentY > pageHeight - 20) {
+    const lines = doc.splitTextToSize(`• ${d}`, contentWidth) as string[];
+    const blockHeight = lines.length * 4 + 1.5;
+    if (currentY + blockHeight > pageHeight - 18) {
       doc.addPage();
       currentY = margin + 12;
     }
-    doc.text(`• ${d}`, margin, currentY, { maxWidth: contentWidth });
-    currentY += 4;
+    doc.text(lines, margin, currentY);
+    currentY += blockHeight;
   });
 
   // ----------------------------------------------------
