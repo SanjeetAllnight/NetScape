@@ -34,6 +34,7 @@ import type {
 } from "@/contracts/primitives";
 import type { WorkerResponse } from "@/contracts/workers";
 import type {
+  AnalysisRecord,
   CoverageEngineInput,
   SimulationEngineInput,
   CoverageResult,
@@ -1120,5 +1121,89 @@ describe("Phase 3 Analysis Modules & Design Comparison (Exit Gate 20 Scenarios)"
     expect(diff.deviceCountB).toBe(2);
     expect(diff.linkCountA).toBe(1);
     expect(diff.linkCountB).toBe(1);
+  });
+
+  it("Scenario 21: Adding access points to Design B marks cost stale and increases CAPEX/TCO in comparison", async () => {
+    const origin = makeGeoPoint(77.5946, 12.9716);
+    const { baselineDesignId } = await projectService.createProject({
+      name: "AP Expansion Comparison Test",
+      initialRegion: { label: "Campus", center: origin, bbox: null },
+    });
+
+    await session.open(baselineDesignId);
+    await session.dispatch({
+      type: "device/add",
+      catalogItemId: ROUTER_CAT_ID,
+      position: origin,
+    });
+    const rId = Object.keys(useDesignStore.getState().aggregate!.devicesById)[0]! as DeviceId;
+    await session.dispatch({
+      type: "device/add",
+      catalogItemId: AP_CAT_ID,
+      position: makeGeoPoint(77.5948, 12.9718),
+    });
+    const ap1Id = Object.keys(useDesignStore.getState().aggregate!.devicesById).find((id) => id !== rId)! as DeviceId;
+    await session.dispatch({
+      type: "link/add",
+      sourceDeviceId: rId,
+      targetDeviceId: ap1Id,
+      medium: "copper",
+    });
+
+    const baselineCostRun = await coordinator.run("cost", baselineDesignId);
+    expect(baselineCostRun.record?.type).toBe("cost");
+    const costA = (baselineCostRun.record as Extract<AnalysisRecord, { type: "cost" }>).result;
+
+    // Duplicate into Design B and calculate initial cost
+    const designBId = await projectService.duplicateDesign(baselineDesignId, "Design B (+2 APs)");
+    const initialCostBRun = await coordinator.run("cost", designBId);
+    const initialCostB = (initialCostBRun.record as Extract<AnalysisRecord, { type: "cost" }>).result;
+    const initialCapexB = (initialCostB.capex.total ?? initialCostB.capex.knownSubtotal).amount;
+    const capexA = (costA.capex.total ?? costA.capex.knownSubtotal).amount;
+    const tcoA = (costA.tco.total ?? costA.tco.knownSubtotal).amount;
+    expect(initialCapexB).toBe(capexA);
+
+    // Open Design B and add 2 more Access Points
+    await session.open(designBId);
+    await session.dispatch({
+      type: "device/add",
+      catalogItemId: AP_CAT_ID,
+      position: makeGeoPoint(77.5951, 12.9719),
+    });
+    await session.dispatch({
+      type: "device/add",
+      catalogItemId: AP_CAT_ID,
+      position: makeGeoPoint(77.5953, 12.9721),
+    });
+
+    // Cost for Design B must now be detected as out-of-date relative to the updated topology
+    const staleReport = await coordinator.inspect(designBId);
+    expect(staleReport.byType.cost.status).toBe("outOfDate");
+
+    // Recalculate Cost for Design B
+    const updatedCostBRun = await coordinator.run("cost", designBId);
+    const costB = (updatedCostBRun.record as Extract<AnalysisRecord, { type: "cost" }>).result;
+    const capexB = (costB.capex.total ?? costB.capex.knownSubtotal).amount;
+    const tcoB = (costB.tco.total ?? costB.tco.knownSubtotal).amount;
+
+    expect(capexB).toBeGreaterThan(capexA);
+    expect(tcoB).toBeGreaterThan(tcoA);
+
+    const capexComparison = compareMetric(
+      "capex",
+      "CAPEX",
+      "INR",
+      capexA,
+      capexB,
+      "lowerIsBetter"
+    );
+    expect(capexComparison.deltaBMinusA).toBeGreaterThan(0);
+    expect(capexComparison.betterDesign).toBe("A");
+
+    const aggA = await repos.designs.loadAggregate(baselineDesignId);
+    const aggB = await repos.designs.loadAggregate(designBId);
+    const diff = computeStructuralDiff(aggA!, aggB!);
+    expect(diff.deviceCountA).toBe(2);
+    expect(diff.deviceCountB).toBe(4);
   });
 });

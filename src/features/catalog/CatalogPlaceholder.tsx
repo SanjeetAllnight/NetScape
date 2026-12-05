@@ -64,7 +64,7 @@ export function CatalogPlaceholder() {
       </div>
 
       {/* Catalog Table */}
-      <div className="border border-border-subtle rounded-xl overflow-hidden bg-surface-raised shadow-xl">
+      <div className="border border-border-subtle rounded-xl overflow-x-auto bg-surface-raised shadow-xl">
         <table className="w-full text-left">
           <thead className="bg-surface-panel border-b border-border-subtle text-[10px] uppercase font-mono tracking-wider text-text-muted">
             <tr>

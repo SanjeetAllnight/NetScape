@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import "fake-indexeddb/auto";
@@ -20,6 +20,13 @@ import {
 } from "@/domain/inputBuilders";
 import { ReportView } from "@/features/reports/ReportView";
 import { generateEngineeringReportPdf } from "@/features/reports/pdfGenerator";
+import * as pdfGenModule from "@/features/reports/pdfGenerator";
+import {
+  buildExecutiveSummary,
+  formatBucketTotal,
+  formatMoney,
+  parseCidrDetails,
+} from "@/features/reports/reportPresentation";
 import { makeGeoPoint, makeLonLat } from "@/domain/geo/localFrame";
 import type {
   CostEstimate,
@@ -536,11 +543,11 @@ describe("Phase 4 Stage B — Engineering Report and PDF Generation (P4-01)", ()
       expect(screen.getByText("IPv4 Addressing Plan")).toBeInTheDocument();
       expect(screen.getByText("Cost Estimation")).toBeInTheDocument();
       expect(screen.getByText("Wireless Coverage")).toBeInTheDocument();
-      expect(screen.getByText("Network Simulation")).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /Network Simulation/i })).toBeInTheDocument();
       expect(screen.getByText("Assumptions & Disclaimers")).toBeInTheDocument();
 
       // Verify 9 document sections
-      expect(screen.getByText("Full Report Preview Test")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Full Report Preview Test" })).toBeInTheDocument();
       expect(screen.getByText("1. Equipment Inventory & Interconnects")).toBeInTheDocument();
       expect(screen.getByText("2. Schematic Geographical Figure")).toBeInTheDocument();
       expect(screen.getByText("3. Logical Topology Figure")).toBeInTheDocument();
@@ -565,6 +572,217 @@ describe("Phase 4 Stage B — Engineering Report and PDF Generation (P4-01)", ()
       await waitFor(() => {
         expect(screen.queryByText(/Generating PDF\.\.\./i)).not.toBeInTheDocument();
       });
+    });
+
+    it("Stage 5: renders stale/partial/serving-device/failure details in preview and handles PDF export errors cleanly", async () => {
+      const { projectId, baselineDesignId } = await projectService.createProject({
+        name: "Stage 5 Fidelity Preview",
+        description: "Engineering validation project for preview and PDF parity.",
+        initialRegion: { label: "North Wing", center: makeGeoPoint(77.5946, 12.9716), bbox: null },
+      });
+
+      await session.open(baselineDesignId);
+      await session.dispatch({
+        type: "device/add",
+        catalogItemId: SWITCH_CAT_ID,
+        position: makeGeoPoint(77.5946, 12.9716),
+        name: "Core Switch 1",
+      });
+      const swId = (await repos.devices.listByDesign(baselineDesignId))[0]!.id;
+      await session.dispatch({
+        type: "device/add",
+        catalogItemId: "cat_550e8400-e29b-41d4-a716-446655440004" as never,
+        position: makeGeoPoint(77.5950, 12.9720),
+        name: "App Server",
+      });
+
+      await session.dispatch({
+        type: "addressing/setParentCidr",
+        parentCidr: "10.20.0.0/16" as never,
+      });
+      await session.dispatch({
+        type: "subnet/add",
+        name: "Lab Subnet",
+        hostsRequired: 40,
+        servedByDeviceId: swId,
+      });
+      await session.dispatch({
+        type: "subnet/add",
+        name: "Orphan Subnet",
+        hostsRequired: 12,
+        servedByDeviceId: null,
+      });
+
+      const proj = await repos.projects.get(projectId);
+      await repos.analyses.put({
+        id: "ana_s5_cost" as AnalysisId,
+        projectId,
+        designId: baselineDesignId,
+        type: "cost",
+        engineId: "cost",
+        engineVersion: 1,
+        inputHash: "stale_hash" as never,
+        parameters: { type: "cost", settings: proj!.settings.cost },
+        isEstimate: true,
+        computedAt: (Date.now() - 10000) as EpochMs,
+        result: {
+          isEstimate: true,
+          currency: "INR",
+          completeness: "partial",
+          capex: {
+            knownSubtotal: { amount: 25000, currency: "INR" },
+            total: null,
+            completeness: "partial",
+          },
+          annualOpex: {
+            knownSubtotal: { amount: 4200, currency: "INR" },
+            total: null,
+            completeness: "partial",
+          },
+          tco: {
+            knownSubtotal: { amount: 37600, currency: "INR" },
+            total: null,
+            completeness: "partial",
+          },
+          tcoHorizonYears: 3,
+          byCategory: {},
+          lineItems: [
+            {
+              id: "li_1",
+              category: "hardware",
+              label: "Core Switch 1",
+              quantity: 1,
+              unit: "device",
+              unitPrice: { amount: 25000, currency: "INR" },
+              amount: { amount: 25000, currency: "INR" },
+              provenance: "sample",
+              sourceEntityId: swId,
+              note: null,
+            },
+          ],
+          issues: [
+            {
+              code: "MISSING_CABLE_PRICE",
+              message: "Copper cabling unit price unset",
+              sourceEntityId: null,
+            },
+          ],
+          assumptions: { settings: proj!.settings.cost, devicePowerDutyRatio: 1 },
+        },
+      });
+
+      const spy = vi
+        .spyOn(pdfGenModule, "generateEngineeringReportPdf")
+        .mockRejectedValueOnce(new Error("Synthetic PDF synthesis failure"));
+
+      try {
+        render(
+          <MemoryRouter initialEntries={[`/projects/${projectId}/designs/${baselineDesignId}/report`]}>
+            <Routes>
+              <Route path="/projects/:projectId/designs/:designId/report" element={<ReportView />} />
+            </Routes>
+          </MemoryRouter>
+        );
+
+        await waitFor(() => {
+          expect(screen.getByText("Executive Summary")).toBeInTheDocument();
+        });
+
+        expect(screen.getByText("Engineering validation project for preview and PDF parity.")).toBeInTheDocument();
+        expect(screen.getAllByText("Core Switch 1").length).toBeGreaterThanOrEqual(2);
+        expect(screen.getByText("None assigned")).toBeInTheDocument();
+        expect(screen.getAllByText(/INR 25,000\.00 \(Partial subtotal\)/i).length).toBeGreaterThanOrEqual(1);
+        expect(screen.getByText(/Copper cabling unit price unset/i)).toBeInTheDocument();
+        expect(screen.getAllByText("Computed on an earlier version of the design").length).toBeGreaterThanOrEqual(1);
+
+        fireEvent.click(screen.getByRole("button", { name: /Download PDF/i }));
+        await waitFor(() => {
+          expect(screen.getByText("Synthetic PDF synthesis failure")).toBeInTheDocument();
+        });
+        expect(screen.getByRole("button", { name: /Retry Download/i })).toBeInTheDocument();
+      } finally {
+        spy.mockRestore();
+      }
+    });
+  });
+
+  describe("Stage 5: Presentation Helpers, Multi-Page PDF & Fallback Resilience", () => {
+    it("formats currency without object serialization, parses IPv4 CIDR bounds, and builds honest executive summaries", async () => {
+      expect(formatMoney({ amount: 112022.5, currency: "INR" })).toMatch(/INR 1,12,022\.50/);
+      expect(formatMoney(null)).toBe("Not configured");
+      expect(formatMoney({} as never)).toBe("Not configured");
+      expect(formatBucketTotal(null, { amount: 45000, currency: "INR" }, "partial")).toMatch(
+        /INR 45,000\.00 \(Partial subtotal\)/
+      );
+
+      const cidr = parseCidrDetails("10.10.2.0/25" as never);
+      expect(cidr).toEqual({
+        networkAddress: "10.10.2.0",
+        prefixLength: 25,
+        subnetMask: "255.255.255.128",
+        firstUsable: "10.10.2.1",
+        lastUsable: "10.10.2.126",
+        broadcastAddress: "10.10.2.127",
+        usableRange: "10.10.2.1 – 10.10.2.126",
+      });
+
+      const { projectId, baselineDesignId } = await projectService.createProject({
+        name: "Exec Summary Missing Check",
+        initialRegion: { label: "Quad", center: makeGeoPoint(77.5, 12.9), bbox: null },
+      });
+      const report = await reportService.buildReportModel(projectId, baselineDesignId);
+      const summary = buildExecutiveSummary(report);
+      expect(summary.warnings.length).toBeGreaterThanOrEqual(3);
+      expect(summary.metrics.find((m) => m.area === "Cost & TCO")?.statusKind).toBe("missing");
+    });
+
+    it("paginates multi-device/multi-subnet PDFs cleanly and falls back gracefully if 2D canvas context is unavailable", async () => {
+      const { projectId, baselineDesignId } = await projectService.createProject({
+        name: "Large Scale Campus Layout with Long Project Title Beyond Fifty Characters",
+        description: "Multi-building engineering design validating table pagination and diagram fallback handling.",
+        initialRegion: { label: "North & South Quads", center: makeGeoPoint(77.59, 12.97), bbox: null },
+      });
+
+      await session.open(baselineDesignId);
+      for (let i = 0; i < 28; i++) {
+        await session.dispatch({
+          type: "device/add",
+          catalogItemId: SWITCH_CAT_ID,
+          position: makeGeoPoint(77.59 + i * 0.0001, 12.97 + i * 0.0001),
+          name: `Access Switch ${i + 1}`,
+        });
+      }
+      await session.dispatch({
+        type: "addressing/setParentCidr",
+        parentCidr: "10.0.0.0/16" as never,
+      });
+      for (let i = 0; i < 16; i++) {
+        await session.dispatch({
+          type: "subnet/add",
+          name: `Department VLAN ${i + 1}`,
+          hostsRequired: 24,
+          servedByDeviceId: null,
+        });
+      }
+
+      const origGetContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = (() => null) as never;
+      try {
+        const report = await reportService.buildReportModel(projectId, baselineDesignId);
+        const pdfBlob = await generateEngineeringReportPdf(report, null);
+        expect(pdfBlob.type).toBe("application/pdf");
+        expect(pdfBlob.size).toBeGreaterThan(2500);
+        const rawBytes = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result ?? ""));
+          reader.onerror = () => reject(reader.error ?? new Error("FileReader failed"));
+          reader.readAsText(pdfBlob);
+        });
+        expect(rawBytes).toContain("%PDF-1.");
+        expect(rawBytes).not.toContain("[object Object]");
+      } finally {
+        HTMLCanvasElement.prototype.getContext = origGetContext;
+      }
     });
   });
 });

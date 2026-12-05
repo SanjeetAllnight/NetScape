@@ -13,8 +13,8 @@ export default defineConfig({
         name: "NetScape Network Planning Workstation",
         short_name: "NetScape",
         description: "Desktop-first map-based network infrastructure planning workstation",
-        theme_color: "#02070A",
-        background_color: "#02070A",
+        theme_color: "#121218",
+        background_color: "#0B0B10",
         display: "standalone",
         icons: [
           {

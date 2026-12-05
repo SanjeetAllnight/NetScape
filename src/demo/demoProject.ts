@@ -374,14 +374,14 @@ export async function loadDemoProject(
 
   const subnets = [subMgmt, subAcad, subWifi];
 
-  // 8. Logical Topology Layout (Top-down hierarchical tree)
+  // 8. Logical Topology Layout (Top-down hierarchical tree with clean spacing)
   const logicalLayout = {
-    [devRouter.id]: { x: 300, y: 50, coordinateSpace: "logical" as const },
-    [devServer.id]: { x: 100, y: 50, coordinateSpace: "logical" as const },
-    [devMainSwitch.id]: { x: 300, y: 160, coordinateSpace: "logical" as const },
-    [devAcadSwitch.id]: { x: 500, y: 160, coordinateSpace: "logical" as const },
-    [devQuadAp.id]: { x: 200, y: 280, coordinateSpace: "logical" as const },
-    [devLibAp.id]: { x: 500, y: 280, coordinateSpace: "logical" as const },
+    [devServer.id]: { x: 40, y: 40, coordinateSpace: "logical" as const },
+    [devRouter.id]: { x: 400, y: 40, coordinateSpace: "logical" as const },
+    [devMainSwitch.id]: { x: 240, y: 210, coordinateSpace: "logical" as const },
+    [devAcadSwitch.id]: { x: 640, y: 210, coordinateSpace: "logical" as const },
+    [devQuadAp.id]: { x: 140, y: 380, coordinateSpace: "logical" as const },
+    [devLibAp.id]: { x: 640, y: 380, coordinateSpace: "logical" as const },
   };
 
   // Commit all baseline entities in single batch
@@ -806,4 +806,36 @@ export async function loadDemoProject(
   await repos.analyses.put(simRec);
 
   return { projectId, baselineDesignId };
+}
+
+/**
+ * Safe demo entry helper for Guided Demo Mode: opens an existing isolated DEMO project
+ * if present without modifying any user project, or creates a fresh isolated demo project.
+ */
+export async function openOrCreateDemoProject(
+  projectService: ProjectService,
+  repos: Repositories
+): Promise<{ projectId: ProjectId; baselineDesignId: DesignId; reusedExisting: boolean }> {
+  const existingProjects = await projectService.listProjects();
+  const existingDemo = existingProjects.find(
+    (p) => p.name === "DEMO: Engineering Campus Workstation"
+  );
+
+  if (existingDemo) {
+    const designs = await projectService.listDesigns(existingDemo.id);
+    const baseline = designs.find((d) => d.isBaseline) ?? designs[0];
+    if (baseline) {
+      return {
+        projectId: existingDemo.id,
+        baselineDesignId: baseline.id,
+        reusedExisting: true,
+      };
+    }
+  }
+
+  const created = await loadDemoProject(projectService, repos);
+  return {
+    ...created,
+    reusedExisting: false,
+  };
 }

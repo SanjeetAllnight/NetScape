@@ -10,6 +10,7 @@ import {
   Sparkles,
   ChevronLeft,
   ChevronRight,
+  Ruler,
 } from "lucide-react";
 import { useEditorStore } from "@/stores/editorStore";
 import { useDesignStore } from "@/stores/designStore";
@@ -31,6 +32,8 @@ export function DevicePalette({ onOpenTemplates }: DevicePaletteProps) {
   const setObstacleMaterialToPlace = useEditorStore((s) => s.setObstacleMaterialToPlace);
   const linkDraft = useEditorStore((s) => s.linkDraft);
   const setLinkDraft = useEditorStore((s) => s.setLinkDraft);
+  const measureDistanceM = useEditorStore((s) => s.measureDistanceM);
+  const measurePointCount = useEditorStore((s) => s.measurePointCount);
 
   const aggregate = useDesignStore((s) => s.aggregate);
   const catalog = aggregate?.catalogById ?? {};
@@ -221,6 +224,22 @@ export function DevicePalette({ onOpenTemplates }: DevicePaletteProps) {
         )}
       </div>
 
+      {/* Measure Geometric Distance */}
+      <button
+        onClick={() => {
+          setActiveTool(activeTool === "measure" ? "select" : "measure");
+        }}
+        title="Measure Geometric Distance (not cable route)"
+        className={`w-full p-2 rounded-lg flex items-center gap-2.5 transition-colors ${
+          activeTool === "measure"
+            ? "bg-violet text-carbon-deep font-semibold shadow-sm"
+            : "text-text-secondary hover:text-text-primary hover:bg-surface-elevated"
+        }`}
+      >
+        <Ruler className="w-4 h-4 shrink-0" />
+        {isExpanded && <span>Measure</span>}
+      </button>
+
       {/* Topology Template Application */}
       {onOpenTemplates && (
         <>
@@ -273,6 +292,37 @@ export function DevicePalette({ onOpenTemplates }: DevicePaletteProps) {
             title="Cancel drawing (Esc)"
           >
             Cancel
+          </button>
+        </div>
+      )}
+
+      {/* Geometric Measurement Pill */}
+      {activeTool === "measure" && (
+        <div className="absolute left-full ml-3 top-20 bg-surface-raised border border-border-strong shadow-2xl px-3 py-1.5 rounded-lg text-[11px] whitespace-nowrap text-text-primary flex items-center gap-2 z-50">
+          <Ruler className="w-3.5 h-3.5 text-violet shrink-0" />
+          <span className="font-mono font-semibold text-violet">
+            {measurePointCount > 1 && measureDistanceM !== null
+              ? measureDistanceM >= 1000
+                ? `${(measureDistanceM / 1000).toFixed(3)} km`
+                : `${measureDistanceM.toFixed(1)} m`
+              : "Click 2+ points"}
+          </span>
+          <span className="text-text-muted text-[10px]">(Geometric — not cable route)</span>
+          {measurePointCount > 0 && (
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent("netscape:clear-measure"))}
+              className="px-2 py-0.5 rounded bg-surface-elevated text-text-secondary hover:text-text-primary border border-border-subtle transition-colors"
+            >
+              Clear
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setActiveTool("select")}
+            className="px-2 py-0.5 rounded bg-surface-elevated text-text-secondary hover:text-text-primary border border-border-subtle transition-colors"
+          >
+            Done
           </button>
         </div>
       )}

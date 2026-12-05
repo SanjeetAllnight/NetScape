@@ -17,10 +17,14 @@ import { Loader2 } from "lucide-react";
 import { DeviceTopologyNode } from "./DeviceTopologyNode";
 import { useDesignStore } from "@/stores/designStore";
 import { useEditorStore } from "@/stores/editorStore";
+import { useAnalysisStore } from "@/stores/analysisStore";
 import { getApplicationContainer } from "@/application/container";
 import { suggestLogicalPosition } from "@/domain";
 import type { DeviceId, LogicalPoint } from "@/contracts/primitives";
 import type { Device, Link } from "@/contracts/domain";
+import type { AnalysisRecord } from "@/contracts/engines";
+
+export type TopologyHighlightMode = "all" | "connections" | "simulation" | "failures";
 
 const nodeTypes: NodeTypes = {
   deviceNode: DeviceTopologyNode,
@@ -29,12 +33,51 @@ const nodeTypes: NodeTypes = {
 interface TopologyCanvasProps {
   showControls?: boolean;
   showMiniMap?: boolean;
+  highlightMode?: TopologyHighlightMode;
 }
 
-export function TopologyCanvas({ showControls = true, showMiniMap = true }: TopologyCanvasProps) {
+export function TopologyCanvas({
+  showControls = true,
+  showMiniMap = true,
+  highlightMode = "all",
+}: TopologyCanvasProps) {
   const aggregate = useDesignStore((s) => s.aggregate);
   const selectedEntity = useEditorStore((s) => s.selectedEntity);
   const setSelectedEntity = useEditorStore((s) => s.setSelectedEntity);
+  const simRecord = useAnalysisStore(
+    (s) => s.records.simulation as Extract<AnalysisRecord, { type: "simulation" }> | null
+  );
+
+  const highlightSets = useMemo(() => {
+    const activeNodes = new Set<string>();
+    const activeLinks = new Set<string>();
+    const failedNodes = new Set<string>();
+    const failedLinks = new Set<string>();
+
+    if (highlightMode === "connections" && selectedEntity?.type === "device" && aggregate) {
+      activeNodes.add(selectedEntity.id);
+      for (const link of Object.values(aggregate.linksById) as Link[]) {
+        if (link.sourceDeviceId === selectedEntity.id || link.targetDeviceId === selectedEntity.id) {
+          activeLinks.add(link.id);
+          activeNodes.add(link.sourceDeviceId);
+          activeNodes.add(link.targetDeviceId);
+        }
+      }
+    } else if (highlightMode === "simulation" && simRecord) {
+      for (const fl of simRecord.result.baselineFlows) {
+        if (fl.reachable) {
+          fl.pathDeviceIds.forEach((id) => activeNodes.add(id));
+          fl.pathLinkIds.forEach((id) => activeLinks.add(id));
+        }
+      }
+    } else if (highlightMode === "failures" && aggregate) {
+      for (const sc of aggregate.design.simulationSetup.failureScenarios) {
+        sc.failedDeviceIds.forEach((id) => failedNodes.add(id));
+        sc.failedLinkIds.forEach((id) => failedLinks.add(id));
+      }
+    }
+    return { activeNodes, activeLinks, failedNodes, failedLinks };
+  }, [highlightMode, selectedEntity, aggregate, simRecord]);
 
   // Compute React Flow nodes from aggregate devices
   const initialNodes: Node[] = useMemo(() => {
@@ -44,6 +87,10 @@ export function TopologyCanvas({ showControls = true, showMiniMap = true }: Topo
     return devices.map((dev, index) => {
       const savedPos = aggregate.design.logicalLayout[dev.id];
       const pos = savedPos ? { x: savedPos.x, y: savedPos.y } : suggestLogicalPosition(index);
+      const isDimmed =
+        (highlightMode === "connections" && selectedEntity?.type === "device" && !highlightSets.activeNodes.has(dev.id)) ||
+        (highlightMode === "simulation" && highlightSets.activeNodes.size > 0 && !highlightSets.activeNodes.has(dev.id));
+      const isFailed = highlightMode === "failures" && highlightSets.failedNodes.has(dev.id);
 
       return {
         id: dev.id,
@@ -55,10 +102,15 @@ export function TopologyCanvas({ showControls = true, showMiniMap = true }: Topo
           type: dev.type,
           hostname: dev.hostname,
         },
+        style: {
+          opacity: isDimmed ? 0.3 : 1,
+          outline: isFailed ? "2px solid #EF4444" : undefined,
+          borderRadius: isFailed ? "8px" : undefined,
+        },
         selected: selectedEntity?.type === "device" && selectedEntity.id === dev.id,
       };
     });
-  }, [aggregate, selectedEntity]);
+  }, [aggregate, selectedEntity, highlightMode, highlightSets]);
 
   // Compute React Flow edges from aggregate links
   const initialEdges: Edge[] = useMemo(() => {
@@ -67,29 +119,39 @@ export function TopologyCanvas({ showControls = true, showMiniMap = true }: Topo
     const links = Object.values(aggregate.linksById) as Link[];
     return links.map((link) => {
       const isSelected = selectedEntity?.type === "link" && selectedEntity.id === link.id;
+      const isSimHighlighted = highlightMode === "simulation" && highlightSets.activeLinks.has(link.id);
+      const isConnHighlighted = highlightMode === "connections" && highlightSets.activeLinks.has(link.id);
+      const isFailed = highlightMode === "failures" && highlightSets.failedLinks.has(link.id);
+      const isDimmed =
+        (highlightMode === "connections" && selectedEntity?.type === "device" && !isConnHighlighted) ||
+        (highlightMode === "simulation" && highlightSets.activeLinks.size > 0 && !isSimHighlighted);
 
       let stroke = "#38BDF8"; // copper (sky)
       if (link.medium === "fiber") stroke = "#F59E0B"; // fiber (amber)
       if (link.medium === "wireless") stroke = "#10B981"; // wireless (emerald)
+      if (isFailed) stroke = "#EF4444";
+      else if (isSelected || isSimHighlighted || isConnHighlighted) stroke = "#A78BFA";
 
       return {
         id: link.id,
         source: link.sourceDeviceId,
         target: link.targetDeviceId,
-        animated: link.medium === "wireless",
+        animated: link.medium === "wireless" || isSimHighlighted,
         selected: isSelected,
-        label: isSelected ? `${link.medium} (Selected)` : link.medium,
+        label: isFailed ? `${link.medium} (FAILED)` : isSelected ? `${link.medium} (Selected)` : link.medium,
         labelStyle: { fill: "#EAEAF2", fontSize: 10, fontFamily: "monospace" },
         labelBgStyle: { fill: "#242430", fillOpacity: 0.95, stroke: "#3E3E50" },
         labelBgPadding: [6, 3] as [number, number],
         labelBgBorderRadius: 4,
         style: {
-          stroke: isSelected ? "#A78BFA" : stroke,
-          strokeWidth: isSelected ? 3.5 : 2,
+          stroke,
+          strokeWidth: isSelected || isSimHighlighted || isFailed ? 3.5 : 2,
+          opacity: isDimmed ? 0.2 : 1,
+          strokeDasharray: isFailed ? "5, 5" : undefined,
         },
       };
     });
-  }, [aggregate, selectedEntity]);
+  }, [aggregate, selectedEntity, highlightMode, highlightSets]);
 
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);

@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useParams, useSearchParams, Link } from "react-router-dom";
+import { WorkbenchHeader } from "@/features/shell/WorkbenchHeader";
+import { AnalysisStatusStrip } from "@/features/shell/AnalysisStatusStrip";
 import {
   GitCompare,
   Plus,
@@ -12,7 +14,13 @@ import {
   Layers,
 } from "lucide-react";
 import { getApplicationContainer } from "@/application/container";
+import { useActivityStore } from "@/stores/activityStore";
 import { computeStructuralDiff, compareMetric } from "@/domain/comparison/compareDesigns";
+import {
+  buildCostEngineInput,
+  buildCoverageEngineInput,
+  buildSimulationEngineInput,
+} from "@/domain/inputBuilders";
 import type {
   ProjectId,
   DesignId,
@@ -33,6 +41,7 @@ interface DesignAnalysisBundle {
   cost: Extract<AnalysisRecord, { type: "cost" }> | null;
   coverage: Extract<AnalysisRecord, { type: "coverage" }> | null;
   simulation: Extract<AnalysisRecord, { type: "simulation" }> | null;
+  stale: { cost: boolean; coverage: boolean; simulation: boolean };
 }
 
 export function ComparisonView() {
@@ -46,8 +55,18 @@ export function ComparisonView() {
   const [aggregateA, setAggregateA] = useState<DesignAggregate | null>(null);
   const [aggregateB, setAggregateB] = useState<DesignAggregate | null>(null);
 
-  const [analysesA, setAnalysesA] = useState<DesignAnalysisBundle>({ cost: null, coverage: null, simulation: null });
-  const [analysesB, setAnalysesB] = useState<DesignAnalysisBundle>({ cost: null, coverage: null, simulation: null });
+  const [analysesA, setAnalysesA] = useState<DesignAnalysisBundle>({
+    cost: null,
+    coverage: null,
+    simulation: null,
+    stale: { cost: false, coverage: false, simulation: false },
+  });
+  const [analysesB, setAnalysesB] = useState<DesignAnalysisBundle>({
+    cost: null,
+    coverage: null,
+    simulation: null,
+    stale: { cost: false, coverage: false, simulation: false },
+  });
 
   const [isLoading, setIsLoading] = useState(true);
   const [runningAnalysis, setRunningAnalysis] = useState<string | null>(null); // e.g. "A:cost"
@@ -100,31 +119,69 @@ export function ComparisonView() {
         container.repos.analyses.getLatest(designId, "simulation"),
       ]);
 
+      let staleCost = false;
+      let staleCov = false;
+      let staleSim = false;
+      if (agg) {
+        try {
+          if (cost) {
+            const h = await container.hashService.hashCanonical(buildCostEngineInput(agg));
+            staleCost = cost.inputHash !== h;
+          }
+        } catch {
+          staleCost = false;
+        }
+        try {
+          if (coverage) {
+            const h = await container.hashService.hashCanonical(buildCoverageEngineInput(agg));
+            staleCov = coverage.inputHash !== h;
+          }
+        } catch {
+          staleCov = false;
+        }
+        try {
+          if (simulation) {
+            const h = await container.hashService.hashCanonical(buildSimulationEngineInput(agg));
+            staleSim = simulation.inputHash !== h;
+          }
+        } catch {
+          staleSim = false;
+        }
+      }
+
       setAna({
         cost: (cost as Extract<AnalysisRecord, { type: "cost" }>) ?? null,
         coverage: (coverage as Extract<AnalysisRecord, { type: "coverage" }>) ?? null,
         simulation: (simulation as Extract<AnalysisRecord, { type: "simulation" }>) ?? null,
+        stale: { cost: staleCost, coverage: staleCov, simulation: staleSim },
       });
     } catch (err) {
       console.error("Error loading design data:", err);
     }
-  }, [container.repos.designs, container.repos.analyses]);
+  }, [container.repos.designs, container.repos.analyses, container.hashService]);
 
   useEffect(() => {
     if (selectedDesignIdA) {
       loadDesignData(selectedDesignIdA, setAggregateA, setAnalysesA);
+      const currentAgg = container.designSession.getAggregate();
+      if (!currentAgg || currentAgg.project.id !== projectId) {
+        container.designSession
+          .open(selectedDesignIdA)
+          .then(() => container.analysisCoordinator.inspect(selectedDesignIdA))
+          .catch(() => {});
+      }
     } else {
       setAggregateA(null);
-      setAnalysesA({ cost: null, coverage: null, simulation: null });
+      setAnalysesA({ cost: null, coverage: null, simulation: null, stale: { cost: false, coverage: false, simulation: false } });
     }
-  }, [selectedDesignIdA, loadDesignData]);
+  }, [selectedDesignIdA, loadDesignData, container.designSession, container.analysisCoordinator, projectId]);
 
   useEffect(() => {
     if (selectedDesignIdB) {
       loadDesignData(selectedDesignIdB, setAggregateB, setAnalysesB);
     } else {
       setAggregateB(null);
-      setAnalysesB({ cost: null, coverage: null, simulation: null });
+      setAnalysesB({ cost: null, coverage: null, simulation: null, stale: { cost: false, coverage: false, simulation: false } });
     }
   }, [selectedDesignIdB, loadDesignData]);
 
@@ -154,6 +211,11 @@ export function ComparisonView() {
         selectedDesignIdA,
         "Alternative Design"
       );
+      useActivityStore.getState().recordEvent({
+        category: "design",
+        title: "Duplicated design for comparison",
+        detail: `Created Alternative Design (${newDesignId})`,
+      });
       await loadDesigns();
       handleSelectB(newDesignId);
     } catch (err) {
@@ -298,9 +360,13 @@ export function ComparisonView() {
 
   if (isLoading) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-surface-canvas text-text-secondary text-sm">
-        <RefreshCw className="w-5 h-5 animate-spin mr-2 text-violet" />
-        Loading designs and cached analyses...
+      <div className="flex-1 flex flex-col h-screen bg-surface-canvas overflow-hidden">
+        <WorkbenchHeader />
+        <div className="flex-1 flex items-center justify-center text-text-secondary text-sm">
+          <RefreshCw className="w-5 h-5 animate-spin mr-2 text-violet" />
+          Loading designs and cached analyses...
+        </div>
+        <AnalysisStatusStrip />
       </div>
     );
   }
@@ -308,7 +374,8 @@ export function ComparisonView() {
   // Single Design Guard
   if (designs.length <= 1) {
     return (
-      <div className="flex-1 flex flex-col h-full bg-surface-canvas">
+      <div className="flex-1 flex flex-col h-screen bg-surface-canvas overflow-hidden">
+        <WorkbenchHeader />
         <div className="border-b border-border-subtle bg-surface-panel/80 px-6 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <GitCompare className="w-5 h-5 text-violet" />
@@ -339,6 +406,7 @@ export function ComparisonView() {
             Duplicate Design to Compare
           </button>
         </div>
+        <AnalysisStatusStrip />
       </div>
     );
   }
@@ -347,10 +415,12 @@ export function ComparisonView() {
   const designB = designs.find((d) => d.id === selectedDesignIdB);
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-surface-canvas overflow-y-auto">
+    <div className="flex-1 flex flex-col h-screen bg-surface-canvas overflow-hidden">
+      <WorkbenchHeader />
+      <main className="flex-1 flex flex-col overflow-y-auto">
       {/* Top Header Bar */}
-      <div className="border-b border-border-subtle bg-surface-panel/80 px-6 py-4 flex flex-col gap-3">
-        <div className="flex items-center justify-between">
+      <div className="border-b border-border-subtle bg-surface-panel/80 px-4 sm:px-6 py-4 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <GitCompare className="w-5 h-5 text-violet" />
             <div>
@@ -387,13 +457,14 @@ export function ComparisonView() {
         </div>
 
         {/* Design Selectors Strip */}
-        <div className="grid grid-cols-2 gap-6 bg-surface-canvas/60 p-3 rounded-lg border border-border-subtle">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-6 bg-surface-canvas/60 p-3 rounded-lg border border-border-subtle">
           {/* Design A Selector */}
           <div className="flex items-center gap-3">
             <span className="text-xs font-bold text-violet w-16">Design A:</span>
             <select
               value={selectedDesignIdA ?? ""}
               onChange={(e) => handleSelectA(e.target.value as DesignId)}
+              aria-label="Select Design A"
               className="flex-1 px-3 py-1.5 bg-surface-panel border border-border-strong rounded text-xs font-medium text-text-primary"
             >
               {designs.map((d) => (
@@ -415,6 +486,7 @@ export function ComparisonView() {
             <select
               value={selectedDesignIdB ?? ""}
               onChange={(e) => handleSelectB(e.target.value as DesignId)}
+              aria-label="Select Design B"
               className="flex-1 px-3 py-1.5 bg-surface-panel border border-border-strong rounded text-xs font-medium text-text-primary"
             >
               {designs.map((d) => (
@@ -455,7 +527,7 @@ export function ComparisonView() {
 
           <div className="p-4 space-y-4">
             {/* Counts Summary */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="p-3 rounded-lg bg-surface-canvas border border-border-subtle flex items-center justify-between text-xs">
                 <span className="text-text-secondary">Total Devices</span>
                 <div className="flex items-center gap-4 font-mono">
@@ -483,7 +555,7 @@ export function ComparisonView() {
 
             {/* Device Groups Breakdown Table */}
             {structuralDiff && structuralDiff.devices.length > 0 && (
-              <div className="border border-border-subtle rounded-lg overflow-hidden">
+              <div className="border border-border-subtle rounded-lg overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-surface-raised border-b border-border-subtle text-[10px] uppercase tracking-wider text-text-secondary font-semibold">
                     <tr>
@@ -522,30 +594,40 @@ export function ComparisonView() {
 
         {/* Section 2: Cost Analysis Comparison */}
         <div className="rounded-lg border border-border-subtle bg-surface-panel/40 overflow-hidden">
-          <div className="px-4 py-3 bg-surface-panel border-b border-border-subtle flex items-center justify-between">
-            <span className="text-xs font-semibold text-text-primary flex items-center gap-2">
+          <div className="px-4 py-3 bg-surface-panel border-b border-border-subtle flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-xs font-semibold text-text-primary flex items-center gap-2 flex-wrap">
               <DollarSign className="w-4 h-4 text-violet" />
               2. Cost Estimation (CAPEX, OPEX, TCO)
+              {analysesA.stale.cost && (
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-status-warning/15 text-status-warning border border-status-warning/30">
+                  Design A Out of date
+                </span>
+              )}
+              {analysesB.stale.cost && (
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-status-warning/15 text-status-warning border border-status-warning/30">
+                  Design B Out of date
+                </span>
+              )}
             </span>
             <div className="flex items-center gap-3">
-              {!costA && (
+              {(!costA || analysesA.stale.cost) && (
                 <button
                   onClick={() => handleRunAnalysis("A", "cost")}
                   disabled={runningAnalysis === "A:cost"}
                   className="px-2.5 py-1 rounded bg-violet/15 text-violet hover:bg-violet/25 text-[11px] font-medium flex items-center gap-1"
                 >
                   <RefreshCw className={`w-3 h-3 ${runningAnalysis === "A:cost" ? "animate-spin" : ""}`} />
-                  Run Cost for A
+                  {analysesA.stale.cost ? "Recalculate A (Out of date)" : "Run Cost for A"}
                 </button>
               )}
-              {!costB && (
+              {(!costB || analysesB.stale.cost) && (
                 <button
                   onClick={() => handleRunAnalysis("B", "cost")}
                   disabled={runningAnalysis === "B:cost"}
                   className="px-2.5 py-1 rounded bg-[#38BDF8]/15 text-[#38BDF8] hover:bg-[#38BDF8]/25 text-[11px] font-medium flex items-center gap-1"
                 >
                   <RefreshCw className={`w-3 h-3 ${runningAnalysis === "B:cost" ? "animate-spin" : ""}`} />
-                  Run Cost for B
+                  {analysesB.stale.cost ? "Recalculate B (Out of date)" : "Run Cost for B"}
                 </button>
               )}
             </div>
@@ -562,30 +644,40 @@ export function ComparisonView() {
 
         {/* Section 3: Wireless RF Coverage Comparison */}
         <div className="rounded-lg border border-border-subtle bg-surface-panel/40 overflow-hidden">
-          <div className="px-4 py-3 bg-surface-panel border-b border-border-subtle flex items-center justify-between">
-            <span className="text-xs font-semibold text-text-primary flex items-center gap-2">
+          <div className="px-4 py-3 bg-surface-panel border-b border-border-subtle flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-xs font-semibold text-text-primary flex items-center gap-2 flex-wrap">
               <Wifi className="w-4 h-4 text-violet" />
               3. Wireless RF Coverage & Dead Zones
+              {analysesA.stale.coverage && (
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-status-warning/15 text-status-warning border border-status-warning/30">
+                  Design A Out of date
+                </span>
+              )}
+              {analysesB.stale.coverage && (
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-status-warning/15 text-status-warning border border-status-warning/30">
+                  Design B Out of date
+                </span>
+              )}
             </span>
             <div className="flex items-center gap-3">
-              {!covA && (
+              {(!covA || analysesA.stale.coverage) && (
                 <button
                   onClick={() => handleRunAnalysis("A", "coverage")}
                   disabled={runningAnalysis === "A:coverage"}
                   className="px-2.5 py-1 rounded bg-violet/15 text-violet hover:bg-violet/25 text-[11px] font-medium flex items-center gap-1"
                 >
                   <RefreshCw className={`w-3 h-3 ${runningAnalysis === "A:coverage" ? "animate-spin" : ""}`} />
-                  Run Coverage for A
+                  {analysesA.stale.coverage ? "Recompute A (Out of date)" : "Run Coverage for A"}
                 </button>
               )}
-              {!covB && (
+              {(!covB || analysesB.stale.coverage) && (
                 <button
                   onClick={() => handleRunAnalysis("B", "coverage")}
                   disabled={runningAnalysis === "B:coverage"}
                   className="px-2.5 py-1 rounded bg-[#38BDF8]/15 text-[#38BDF8] hover:bg-[#38BDF8]/25 text-[11px] font-medium flex items-center gap-1"
                 >
                   <RefreshCw className={`w-3 h-3 ${runningAnalysis === "B:coverage" ? "animate-spin" : ""}`} />
-                  Run Coverage for B
+                  {analysesB.stale.coverage ? "Recompute B (Out of date)" : "Run Coverage for B"}
                 </button>
               )}
             </div>
@@ -610,30 +702,40 @@ export function ComparisonView() {
 
         {/* Section 4: Network Simulation Comparison */}
         <div className="rounded-lg border border-border-subtle bg-surface-panel/40 overflow-hidden">
-          <div className="px-4 py-3 bg-surface-panel border-b border-border-subtle flex items-center justify-between">
-            <span className="text-xs font-semibold text-text-primary flex items-center gap-2">
+          <div className="px-4 py-3 bg-surface-panel border-b border-border-subtle flex items-center justify-between gap-2 flex-wrap">
+            <span className="text-xs font-semibold text-text-primary flex items-center gap-2 flex-wrap">
               <Activity className="w-4 h-4 text-violet" />
               4. Network Simulation Performance (Baseline)
+              {analysesA.stale.simulation && (
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-status-warning/15 text-status-warning border border-status-warning/30">
+                  Design A Out of date
+                </span>
+              )}
+              {analysesB.stale.simulation && (
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-status-warning/15 text-status-warning border border-status-warning/30">
+                  Design B Out of date
+                </span>
+              )}
             </span>
             <div className="flex items-center gap-3">
-              {!simA && (
+              {(!simA || analysesA.stale.simulation) && (
                 <button
                   onClick={() => handleRunAnalysis("A", "simulation")}
                   disabled={runningAnalysis === "A:simulation"}
                   className="px-2.5 py-1 rounded bg-violet/15 text-violet hover:bg-violet/25 text-[11px] font-medium flex items-center gap-1"
                 >
                   <RefreshCw className={`w-3 h-3 ${runningAnalysis === "A:simulation" ? "animate-spin" : ""}`} />
-                  Run Simulation for A
+                  {analysesA.stale.simulation ? "Re-run A (Out of date)" : "Run Simulation for A"}
                 </button>
               )}
-              {!simB && (
+              {(!simB || analysesB.stale.simulation) && (
                 <button
                   onClick={() => handleRunAnalysis("B", "simulation")}
                   disabled={runningAnalysis === "B:simulation"}
                   className="px-2.5 py-1 rounded bg-[#38BDF8]/15 text-[#38BDF8] hover:bg-[#38BDF8]/25 text-[11px] font-medium flex items-center gap-1"
                 >
                   <RefreshCw className={`w-3 h-3 ${runningAnalysis === "B:simulation" ? "animate-spin" : ""}`} />
-                  Run Simulation for B
+                  {analysesB.stale.simulation ? "Re-run B (Out of date)" : "Run Simulation for B"}
                 </button>
               )}
             </div>
@@ -658,6 +760,8 @@ export function ComparisonView() {
           </div>
         </div>
       </div>
+      </main>
+      <AnalysisStatusStrip />
     </div>
   );
 }
@@ -671,7 +775,7 @@ interface MetricTableProps {
 
 function MetricComparisonTable({ metrics, formatValue, formatDelta }: MetricTableProps) {
   return (
-    <div className="border border-border-subtle rounded-lg overflow-hidden">
+    <div className="border border-border-subtle rounded-lg overflow-x-auto">
       <table className="w-full text-left text-xs">
         <thead className="bg-surface-raised border-b border-border-subtle text-[10px] uppercase tracking-wider text-text-secondary font-semibold">
           <tr>

@@ -12,17 +12,30 @@ import {
   Sparkles,
   Layers,
   Search,
+  RefreshCw,
+  ArrowUpDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getApplicationContainer } from "@/application/container";
 import { CreateProjectModal } from "./CreateProjectModal";
-import { loadDemoProject } from "@/demo/demoProject";
+import { loadDemoProject, openOrCreateDemoProject } from "@/demo/demoProject";
+import { useEditorStore } from "@/stores/editorStore";
+import { useActivityStore } from "@/stores/activityStore";
 import type { Project } from "@/contracts/domain";
+
+interface ProjectSummaryStats {
+  designCount: number;
+  deviceCount: number;
+  linkCount: number;
+  baselineName: string;
+}
 
 export function ProjectsView() {
   const navigate = useNavigate();
   const [projects, setProjects] = useState<Project[]>([]);
+  const [statsByProject, setStatsByProject] = useState<Record<string, ProjectSummaryStats>>({});
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"recent" | "name">("recent");
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingDemo, setIsLoadingDemo] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,9 +48,34 @@ export function ProjectsView() {
     try {
       const container = getApplicationContainer();
       const list = await container.projectService.listProjects();
-      // Sort by lastOpenedAt descending
-      list.sort((a, b) => (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0));
+      // Sort by lastOpenedAt / updatedAt descending
+      list.sort((a, b) => (b.lastOpenedAt ?? b.updatedAt ?? 0) - (a.lastOpenedAt ?? a.updatedAt ?? 0));
       setProjects(list);
+
+      const statsEntries = await Promise.all(
+        list.map(async (proj) => {
+          try {
+            const designs = await container.projectService.listDesigns(proj.id);
+            const primary = designs.find((d) => d.isBaseline) ?? designs[0];
+            const agg = primary ? await container.repos.designs.loadAggregate(primary.id) : null;
+            return [
+              proj.id,
+              {
+                designCount: designs.length,
+                deviceCount: agg ? Object.keys(agg.devicesById).length : 0,
+                linkCount: agg ? Object.keys(agg.linksById).length : 0,
+                baselineName: primary?.name ?? "Baseline Design",
+              },
+            ] as const;
+          } catch {
+            return [
+              proj.id,
+              { designCount: 0, deviceCount: 0, linkCount: 0, baselineName: "Baseline Design" },
+            ] as const;
+          }
+        })
+      );
+      setStatsByProject(Object.fromEntries(statsEntries));
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to load projects");
     } finally {
@@ -50,20 +88,37 @@ export function ProjectsView() {
   }, [loadProjects]);
 
   const handleCreated = (projectId: string, baselineDesignId: string) => {
+    useActivityStore.getState().recordEvent({
+      category: "project",
+      title: "Created project",
+      detail: `Created new project ${projectId}`,
+    });
     navigate(`/projects/${projectId}/designs/${baselineDesignId}/map`);
   };
 
-  const handleLoadDemo = async () => {
+  const handleLoadDemo = async (startTour = false) => {
     setIsLoadingDemo(true);
     setError(null);
     try {
       const container = getApplicationContainer();
-      const { projectId, baselineDesignId } = await loadDemoProject(
-        container.projectService,
-        container.repos
-      );
+      const result = startTour
+        ? await openOrCreateDemoProject(container.projectService, container.repos)
+        : {
+            ...(await loadDemoProject(container.projectService, container.repos)),
+            reusedExisting: false,
+          };
       await loadProjects();
-      navigate(`/projects/${projectId}/designs/${baselineDesignId}/map`);
+      useActivityStore.getState().recordEvent({
+        category: "project",
+        title: startTour ? "Started Guided Demo Walkthrough" : "Loaded DEMO project fixture",
+        detail: result.reusedExisting
+          ? "Opened existing isolated DEMO Campus project"
+          : "Created isolated DEMO: Engineering Campus Workstation",
+      });
+      if (startTour) {
+        useEditorStore.getState().setGuidedDemoStep(0);
+      }
+      navigate(`/projects/${result.projectId}/designs/${result.baselineDesignId}/map`);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to load demo project");
     } finally {
@@ -78,6 +133,11 @@ export function ProjectsView() {
       await container.projectService.duplicateProject({
         sourceProjectId: project.id,
         name: copyName,
+      });
+      useActivityStore.getState().recordEvent({
+        category: "project",
+        title: "Duplicated project",
+        detail: `${project.name} -> ${copyName}`,
       });
       await loadProjects();
     } catch (err: unknown) {
@@ -101,31 +161,46 @@ export function ProjectsView() {
     }
   };
 
-  const filteredProjects = projects.filter((p) => {
-    if (!searchQuery.trim()) return true;
-    const q = searchQuery.toLowerCase();
-    return p.name.toLowerCase().includes(q) || (p.description && p.description.toLowerCase().includes(q));
-  });
+  const filteredProjects = projects
+    .filter((p) => {
+      if (!searchQuery.trim()) return true;
+      const q = searchQuery.toLowerCase();
+      return p.name.toLowerCase().includes(q) || (p.description && p.description.toLowerCase().includes(q));
+    })
+    .sort((a, b) => {
+      if (sortBy === "name") {
+        return a.name.localeCompare(b.name);
+      }
+      return (b.lastOpenedAt ?? b.updatedAt ?? 0) - (a.lastOpenedAt ?? a.updatedAt ?? 0);
+    });
+
+  const totalDesigns = Object.values(statsByProject).reduce((sum, s) => sum + s.designCount, 0);
+  const totalDevices = Object.values(statsByProject).reduce((sum, s) => sum + s.deviceCount, 0);
+  const totalLinks = Object.values(statsByProject).reduce((sum, s) => sum + s.linkCount, 0);
 
   return (
     <div className="flex-1 p-6 md:p-8 max-w-6xl mx-auto w-full select-none">
       {/* View Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-bold tracking-tight text-text-primary">Network Projects</h1>
-            <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-surface-elevated text-text-secondary border border-border-subtle">
-              {projects.length} {projects.length === 1 ? "project" : "projects"}
-            </span>
-          </div>
+          <h1 className="text-xl font-bold tracking-tight text-text-primary">Your Network Workspace</h1>
           <p className="text-xs text-text-secondary mt-1">
-            Local-first engineering workstation. All authored network plans persist directly in your browser.
+            Plan, design and evaluate network infrastructure projects.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
           <Button
-            onClick={handleLoadDemo}
+            onClick={() => handleLoadDemo(true)}
+            disabled={isLoadingDemo}
+            variant="secondary"
+            size="sm"
+            className="gap-1.5 border-border-strong text-text-secondary hover:text-text-primary"
+          >
+            <span>Guided Tour</span>
+          </Button>
+          <Button
+            onClick={() => handleLoadDemo(false)}
             disabled={isLoadingDemo}
             variant="secondary"
             size="sm"
@@ -146,45 +221,99 @@ export function ProjectsView() {
             className="gap-2 shadow-lg shadow-violet/10 font-semibold"
           >
             <FolderPlus className="w-3.5 h-3.5" />
-            <span>New Project</span>
+            <span>Create Project</span>
           </Button>
         </div>
       </div>
 
-      {/* Filter and Quick Stats Bar */}
+      {/* Compact Overview + Filter Bar */}
       {projects.length > 0 && (
-        <div className="flex items-center justify-between gap-3 mb-6 bg-surface-panel p-2.5 rounded-lg border border-border-subtle">
-          <div className="flex items-center gap-2 flex-1 max-w-sm">
-            <Search className="w-3.5 h-3.5 text-text-muted shrink-0" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter projects by title or scope..."
-              className="w-full bg-transparent text-xs text-text-primary placeholder:text-text-muted focus:outline-none"
-            />
+        <div className="space-y-3 mb-6">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="px-3.5 py-2.5 rounded-lg bg-surface-panel border border-border-subtle">
+              <span className="text-[10px] uppercase tracking-wider text-text-muted block">Projects</span>
+              <span className="font-mono text-base font-bold text-text-primary">{projects.length}</span>
+            </div>
+            <div className="px-3.5 py-2.5 rounded-lg bg-surface-panel border border-border-subtle">
+              <span className="text-[10px] uppercase tracking-wider text-text-muted block">Designs</span>
+              <span className="font-mono text-base font-bold text-text-primary">{totalDesigns}</span>
+            </div>
+            <div className="px-3.5 py-2.5 rounded-lg bg-surface-panel border border-border-subtle">
+              <span className="text-[10px] uppercase tracking-wider text-text-muted block">Devices</span>
+              <span className="font-mono text-base font-bold text-violet">{totalDevices}</span>
+            </div>
+            <div className="px-3.5 py-2.5 rounded-lg bg-surface-panel border border-border-subtle">
+              <span className="text-[10px] uppercase tracking-wider text-text-muted block">Network Links</span>
+              <span className="font-mono text-base font-bold text-text-primary">{totalLinks}</span>
+            </div>
           </div>
 
-          <div className="hidden sm:flex items-center gap-2 text-[11px] font-mono text-text-muted">
-            <span>IndexedDB: Active</span>
-            <span className="text-border-strong">•</span>
-            <span>Zero Sync Required</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-surface-panel p-2.5 rounded-lg border border-border-subtle">
+            <div className="flex items-center gap-2 flex-1 min-w-[200px] max-w-sm">
+              <Search className="w-3.5 h-3.5 text-text-muted shrink-0" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Filter projects by title or scope..."
+                aria-label="Filter projects"
+                className="w-full bg-transparent text-xs text-text-primary placeholder:text-text-muted focus:outline-none"
+              />
+            </div>
+
+            <div className="flex items-center gap-3">
+              <label className="flex items-center gap-1.5 text-[11px] text-text-muted">
+                <ArrowUpDown className="w-3 h-3" />
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value as "recent" | "name")}
+                  aria-label="Sort projects"
+                  className="bg-surface-elevated border border-border-subtle rounded px-2 py-1 text-[11px] text-text-primary focus:outline-none focus:border-violet"
+                >
+                  <option value="recent">Recently Modified</option>
+                  <option value="name">Project Name (A–Z)</option>
+                </select>
+              </label>
+
+              <span className="hidden sm:inline text-[11px] font-mono text-text-muted">
+                {filteredProjects.length} of {projects.length}
+              </span>
+            </div>
           </div>
         </div>
       )}
 
       {error && (
-        <div className="mb-6 p-4 rounded-lg bg-status-error/10 border border-status-error/30 text-status-error text-xs">
-          {error}
+        <div className="mb-6 p-4 rounded-lg bg-status-error/10 border border-status-error/30 text-status-error text-xs flex items-center justify-between gap-3">
+          <span>{error}</span>
+          <Button
+            onClick={loadProjects}
+            variant="secondary"
+            size="xs"
+            className="gap-1.5 shrink-0 border-status-error/30 text-status-error hover:bg-status-error/15"
+          >
+            <RefreshCw className="w-3 h-3" />
+            Retry
+          </Button>
         </div>
       )}
 
       {isLoading ? (
-        <div className="py-20 flex flex-col items-center justify-center text-text-muted">
-          <Loader2 className="w-8 h-8 animate-spin text-violet mb-3" />
-          <span className="text-xs">Reading local project storage...</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" aria-label="Loading projects">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="h-52 rounded-xl border border-border-subtle bg-surface-raised/60 p-5 animate-pulse flex flex-col justify-between"
+            >
+              <div className="space-y-3">
+                <div className="h-5 w-2/3 bg-surface-elevated rounded" />
+                <div className="h-3 w-full bg-surface-elevated/70 rounded" />
+              </div>
+              <div className="h-8 w-full bg-surface-elevated/60 rounded" />
+            </div>
+          ))}
         </div>
-      ) : projects.length === 0 ? (
+      ) : error && projects.length === 0 ? null : projects.length === 0 ? (
         <div className="py-16 px-4 rounded-xl border border-dashed border-border-strong bg-surface-raised/40 flex flex-col items-center justify-center text-center">
           <div className="w-12 h-12 rounded-xl bg-surface-elevated border border-border-subtle flex items-center justify-center text-violet mb-4">
             <Layers className="w-6 h-6" />
@@ -195,7 +324,7 @@ export function ProjectsView() {
           </p>
           <div className="flex items-center gap-3">
             <Button
-              onClick={handleLoadDemo}
+              onClick={() => handleLoadDemo(false)}
               disabled={isLoadingDemo}
               variant="secondary"
               size="sm"
@@ -243,15 +372,30 @@ export function ProjectsView() {
                 )}
 
                 <div className="mt-4 pt-3 border-t border-border-subtle/70 space-y-1.5 text-[11px] text-text-muted">
+                  <div className="flex items-center justify-between font-mono text-text-secondary pb-1">
+                    <span>{statsByProject[project.id]?.designCount ?? 1} design{(statsByProject[project.id]?.designCount ?? 1) === 1 ? "" : "s"}</span>
+                    <span>•</span>
+                    <span>{statsByProject[project.id]?.deviceCount ?? 0} devices</span>
+                    <span>•</span>
+                    <span>{statsByProject[project.id]?.linkCount ?? 0} links</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>Active Baseline</span>
+                    <span className="font-medium text-text-primary truncate max-w-[140px]">
+                      {statsByProject[project.id]?.baselineName ?? "Baseline Design"}
+                    </span>
+                  </div>
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5" />
-                      <span>Last opened</span>
+                      <span>Modified</span>
                     </span>
                     <span className="font-mono text-text-secondary">
-                      {project.lastOpenedAt
+                      {project.updatedAt
+                        ? new Date(project.updatedAt).toLocaleDateString()
+                        : project.lastOpenedAt
                         ? new Date(project.lastOpenedAt).toLocaleDateString()
-                        : "Never"}
+                        : "—"}
                     </span>
                   </div>
 

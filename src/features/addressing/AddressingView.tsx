@@ -20,6 +20,7 @@ import { ProjectHeader } from "@/features/shell/ProjectHeader";
 import { AnalysisStatusStrip } from "@/features/shell/AnalysisStatusStrip";
 import { useDesignStore } from "@/stores/designStore";
 import { getApplicationContainer } from "@/application/container";
+import { parseCidrDetails } from "@/features/reports/reportPresentation";
 import type { DesignId, DeviceId, SubnetId, IPv4Cidr } from "@/contracts/primitives";
 import type { Subnet, Device } from "@/contracts/domain";
 import type { VlsmEngineOutput } from "@/contracts/engines";
@@ -509,9 +510,19 @@ export function AddressingView() {
                               )}
                             </td>
                             <td className="py-2.5 px-3">
-                              {sub.allocatedCidr ? (
-                                <span className="text-brand-electric font-semibold">{sub.allocatedCidr}</span>
-                              ) : (
+                              {sub.allocatedCidr ? (() => {
+                                const cidrInfo = parseCidrDetails(sub.allocatedCidr);
+                                return (
+                                  <div>
+                                    <span className="text-brand-electric font-semibold">{sub.allocatedCidr}</span>
+                                    {cidrInfo && (
+                                      <div className="text-[10px] text-text-muted mt-0.5 leading-tight">
+                                        {cidrInfo.usableRange} • Mask {cidrInfo.subnetMask} • Bcast {cidrInfo.broadcastAddress}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })() : (
                                 <span className="text-text-disabled">—</span>
                               )}
                             </td>

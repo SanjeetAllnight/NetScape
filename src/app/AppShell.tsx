@@ -1,9 +1,14 @@
 import { useState, useEffect } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { Network, Database, Settings, ShieldAlert, Wifi, WifiOff, Search } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Network, Database, Settings, Wifi, WifiOff, Search, History, Keyboard } from "lucide-react";
+import { NetScapeLogo } from "@/components/ui/NetScapeLogo";
 import { UpdatePrompt } from "@/features/shell/UpdatePrompt";
 import { CommandPalette } from "@/features/shell/CommandPalette";
+import { KeyboardShortcutsModal } from "@/features/shell/KeyboardShortcutsModal";
+import { ActivityCentreModal } from "@/features/shell/ActivityCentreModal";
+import { isEditableTarget } from "@/features/shell/shortcuts";
+import { GuidedDemoTour } from "@/features/demo/GuidedDemoTour";
+import { useActivityStore } from "@/stores/activityStore";
 
 export function AppShell() {
   const location = useLocation();
@@ -14,6 +19,9 @@ export function AppShell() {
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const [isActivityOpen, setIsActivityOpen] = useState(false);
+  const sessionActivityCount = useActivityStore((s) => s.entries.length);
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -27,23 +35,38 @@ export function AppShell() {
     };
   }, []);
 
-  // Global Ctrl/Cmd + K shortcut listener for root shell
+  // Global Ctrl/Cmd + K and ? shortcut listener (non-workspace routes; workspace routes handle in WorkbenchHeader)
   useEffect(() => {
+    if (isWorkspace) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setIsCommandPaletteOpen((prev) => !prev);
+      } else if (
+        e.key === "?" &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !isEditableTarget(e.target)
+      ) {
+        e.preventDefault();
+        setIsShortcutsOpen((prev) => !prev);
+      } else if (e.key === "Escape") {
+        setIsCommandPaletteOpen(false);
+        setIsShortcutsOpen(false);
+        setIsActivityOpen(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [isWorkspace]);
 
   if (isWorkspace) {
     return (
       <div className="h-screen w-screen flex flex-col bg-surface-canvas text-text-primary overflow-hidden">
         <Outlet />
         <UpdatePrompt />
+        <GuidedDemoTour />
       </div>
     );
   }
@@ -53,28 +76,54 @@ export function AppShell() {
       {/* Top Header */}
       <header className="h-14 border-b border-border-subtle bg-surface-raised px-4 flex items-center justify-between">
         <div className="flex items-center space-x-3">
-          <div className="flex items-center justify-center w-8 h-8 rounded bg-carbon-deep border border-border-strong text-violet">
-            <Network className="w-5 h-5" />
+          <NetScapeLogo className="w-8 h-8 shrink-0" />
+          <div className="flex items-baseline gap-2.5">
+            <span className="font-semibold text-base tracking-tight text-text-primary">
+              NetScape
+            </span>
+            <span className="text-xs text-text-muted hidden xl:inline whitespace-nowrap">
+              Network Infrastructure Planning Workstation
+            </span>
           </div>
-          <span className="font-semibold text-base tracking-tight text-text-primary">
-            NetScape
-          </span>
-          <span className="text-xs text-text-muted hidden sm:inline">
-            Smart Map-Based Network Infrastructure Planning Workstation
-          </span>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-2 sm:space-x-3">
           {/* Quick command search trigger */}
           <button
             onClick={() => setIsCommandPaletteOpen(true)}
-            className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-panel hover:bg-surface-elevated border border-border-subtle text-text-muted hover:text-text-primary text-xs transition-colors"
+            className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-panel hover:bg-surface-elevated border border-border-subtle text-text-muted hover:text-text-primary text-xs transition-colors whitespace-nowrap shrink-0"
+            title="Open Command Palette (Ctrl+K)"
           >
-            <Search className="w-3.5 h-3.5 text-violet" />
-            <span>Search commands...</span>
-            <kbd className="px-1.5 py-0.2 rounded border border-border-strong bg-surface-elevated text-[9px] font-mono text-text-muted">
+            <Search className="w-3.5 h-3.5 text-violet shrink-0" />
+            <span className="whitespace-nowrap">Search commands...</span>
+            <kbd className="px-1.5 py-0.2 rounded border border-border-strong bg-surface-elevated text-[9px] font-mono text-text-muted whitespace-nowrap">
               Ctrl K
             </kbd>
+          </button>
+
+          {/* Engineering Activity Centre trigger */}
+          <button
+            type="button"
+            onClick={() => setIsActivityOpen(true)}
+            title="Engineering Activity Centre"
+            aria-label="Open Engineering Activity Centre"
+            className="relative p-1.5 rounded bg-surface-panel hover:bg-surface-elevated border border-border-subtle text-text-muted hover:text-text-primary transition-colors"
+          >
+            <History className="w-3.5 h-3.5" />
+            {sessionActivityCount > 0 && (
+              <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-violet" />
+            )}
+          </button>
+
+          {/* Keyboard Shortcuts trigger */}
+          <button
+            type="button"
+            onClick={() => setIsShortcutsOpen(true)}
+            title="Keyboard Shortcuts (?)"
+            aria-label="Open Keyboard Shortcuts"
+            className="p-1.5 rounded bg-surface-panel hover:bg-surface-elevated border border-border-subtle text-text-muted hover:text-text-primary transition-colors"
+          >
+            <Keyboard className="w-3.5 h-3.5" />
           </button>
 
           {/* Online / Offline status badge */}
@@ -98,7 +147,8 @@ export function AppShell() {
             ) : (
               <>
                 <WifiOff className="w-3 h-3 text-status-warning" />
-                <span>Offline — local mode</span>
+                <span className="hidden sm:inline">Offline — local mode</span>
+                <span className="sm:hidden">Offline</span>
               </>
             )}
           </div>
@@ -107,62 +157,52 @@ export function AppShell() {
             <NavLink
               to="/"
               end
+              title="Projects"
+              aria-label="Projects"
               className={({ isActive }) =>
-                `px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
+                `px-2 md:px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
                   isActive
                     ? "bg-violet/15 text-violet border border-violet/30"
                     : "text-text-secondary hover:text-text-primary hover:bg-surface-panel"
                 }`
               }
             >
-              <Network className="w-3.5 h-3.5" />
-              Projects
+              <Network className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden md:inline">Projects</span>
             </NavLink>
             <NavLink
               to="/catalog"
+              title="Catalog"
+              aria-label="Catalog"
               className={({ isActive }) =>
-                `px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
+                `px-2 md:px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
                   isActive
                     ? "bg-violet/15 text-violet border border-violet/30"
                     : "text-text-secondary hover:text-text-primary hover:bg-surface-panel"
                 }`
               }
             >
-              <Database className="w-3.5 h-3.5" />
-              Catalog
+              <Database className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden md:inline">Catalog</span>
             </NavLink>
             <NavLink
               to="/settings"
+              title="Settings"
+              aria-label="Settings"
               className={({ isActive }) =>
-                `px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
+                `px-2 md:px-3 py-1.5 text-xs font-medium rounded transition-colors flex items-center gap-1.5 ${
                   isActive
                     ? "bg-violet/15 text-violet border border-violet/30"
                     : "text-text-secondary hover:text-text-primary hover:bg-surface-panel"
                 }`
               }
             >
-              <Settings className="w-3.5 h-3.5" />
-              Settings
+              <Settings className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden md:inline">Settings</span>
             </NavLink>
           </nav>
         </div>
       </header>
-
-      {/* Engineering Baseline Status Banner */}
-      <div className="bg-surface-panel border-b border-border-subtle px-4 py-2 flex items-center justify-between text-xs">
-        <div className="flex items-center space-x-2">
-          <Badge variant="stale" className="gap-1 font-mono uppercase tracking-wider">
-            <ShieldAlert className="w-3 h-3" />
-            Phase 0
-          </Badge>
-          <span className="text-text-secondary">
-            Engineering Foundation Active — Pure local-first client architecture with Dexie IndexedDB persistence.
-          </span>
-        </div>
-        <span className="text-text-muted font-mono text-[11px] hidden md:inline">
-          HashRouter • Web Workers • Zero Cloud Dependencies
-        </span>
-      </div>
 
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col">
@@ -174,7 +214,12 @@ export function AppShell() {
       <CommandPalette
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
+        onOpenShortcuts={() => setIsShortcutsOpen(true)}
+        onOpenActivity={() => setIsActivityOpen(true)}
       />
+      <KeyboardShortcutsModal isOpen={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />
+      <ActivityCentreModal isOpen={isActivityOpen} onClose={() => setIsActivityOpen(false)} />
+      <GuidedDemoTour />
     </div>
   );
 }

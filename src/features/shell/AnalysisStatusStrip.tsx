@@ -25,6 +25,8 @@ export function AnalysisStatusStrip() {
   const { projectId, designId } = useParams<{ projectId: string; designId: string }>();
 
   const aggregate = useDesignStore((s) => s.aggregate);
+  const resolvedProjectId = projectId ?? aggregate?.project.id;
+  const resolvedDesignId = designId ?? aggregate?.design.id;
 
   const costRecord = useAnalysisStore((s) => s.records.cost);
   const costStatus = useAnalysisStore((s) => s.status.cost);
@@ -55,11 +57,15 @@ export function AnalysisStatusStrip() {
 
   // Determine contextual next action
   const nextAction = useMemo(() => {
+    const pid = resolvedProjectId;
+    const did = resolvedDesignId;
     if (!aggregate || devicesCount === 0) {
       return {
         prompt: "Design canvas empty. Place routers, switches, and APs to begin infrastructure planning.",
         buttonText: "Go to Map",
-        action: () => navigate(`/projects/${projectId}/designs/${designId}/map`),
+        action: () => {
+          if (pid && did) navigate(`/projects/${pid}/designs/${did}/map`);
+        },
       };
     }
 
@@ -67,7 +73,9 @@ export function AnalysisStatusStrip() {
       return {
         prompt: "Devices placed without interconnects. Connect devices using copper, fiber, or wireless links.",
         buttonText: "Connect Links",
-        action: () => navigate(`/projects/${projectId}/designs/${designId}/map`),
+        action: () => {
+          if (pid && did) navigate(`/projects/${pid}/designs/${did}/map`);
+        },
       };
     }
 
@@ -76,10 +84,10 @@ export function AnalysisStatusStrip() {
         prompt: "Equipment inventory modified since last calculation. Recompute cost & TCO estimate.",
         buttonText: "Update Cost",
         action: async () => {
-          if (!designId) return;
+          if (!did) return;
           setIsRunningAction("cost");
           try {
-            await getApplicationContainer().analysisCoordinator.run("cost", designId as DesignId);
+            await getApplicationContainer().analysisCoordinator.run("cost", did as DesignId);
           } finally {
             setIsRunningAction(null);
           }
@@ -92,10 +100,10 @@ export function AnalysisStatusStrip() {
         prompt: "Wireless APs or boundary modified. Recompute RF propagation coverage.",
         buttonText: "Update Coverage",
         action: async () => {
-          if (!designId) return;
+          if (!did) return;
           setIsRunningAction("coverage");
           try {
-            await getApplicationContainer().analysisCoordinator.run("coverage", designId as DesignId);
+            await getApplicationContainer().analysisCoordinator.run("coverage", did as DesignId);
           } finally {
             setIsRunningAction(null);
           }
@@ -108,10 +116,10 @@ export function AnalysisStatusStrip() {
         prompt: "Topology or links modified. Re-run shortest path routing simulation.",
         buttonText: "Update Simulation",
         action: async () => {
-          if (!designId) return;
+          if (!did) return;
           setIsRunningAction("simulation");
           try {
-            await getApplicationContainer().analysisCoordinator.run("simulation", designId as DesignId);
+            await getApplicationContainer().analysisCoordinator.run("simulation", did as DesignId);
           } finally {
             setIsRunningAction(null);
           }
@@ -123,7 +131,9 @@ export function AnalysisStatusStrip() {
       return {
         prompt: "Cost analysis has not been calculated for this bill of materials.",
         buttonText: "Calculate Cost",
-        action: () => navigate(`/projects/${projectId}/designs/${designId}/cost`),
+        action: () => {
+          if (pid && did) navigate(`/projects/${pid}/designs/${did}/cost`);
+        },
       };
     }
 
@@ -132,10 +142,10 @@ export function AnalysisStatusStrip() {
         prompt: "Access points present in region. Run wireless coverage to detect dead zones.",
         buttonText: "Run Coverage",
         action: async () => {
-          if (!designId) return;
+          if (!did) return;
           setIsRunningAction("coverage");
           try {
-            await getApplicationContainer().analysisCoordinator.run("coverage", designId as DesignId);
+            await getApplicationContainer().analysisCoordinator.run("coverage", did as DesignId);
           } finally {
             setIsRunningAction(null);
           }
@@ -147,14 +157,18 @@ export function AnalysisStatusStrip() {
       return {
         prompt: "Subnets and servers defined. Run network simulation to test reachability and latency.",
         buttonText: "Run Simulation",
-        action: () => navigate(`/projects/${projectId}/designs/${designId}/simulation`),
+        action: () => {
+          if (pid && did) navigate(`/projects/${pid}/designs/${did}/simulation`);
+        },
       };
     }
 
     return {
       prompt: "All engineering analyses are current. Design is ready for documentation and export.",
       buttonText: "Open Report",
-      action: () => navigate(`/projects/${projectId}/designs/${designId}/report`),
+      action: () => {
+        if (pid && did) navigate(`/projects/${pid}/designs/${did}/report`);
+      },
     };
   }, [
     aggregate,
@@ -167,8 +181,8 @@ export function AnalysisStatusStrip() {
     hasBoundary,
     hasSubnets,
     hasServers,
-    projectId,
-    designId,
+    resolvedProjectId,
+    resolvedDesignId,
     navigate,
   ]);
 
@@ -201,14 +215,16 @@ export function AnalysisStatusStrip() {
     return (
       <button
         type="button"
-        onClick={() => navigate(lensPath)}
+        onClick={() => {
+          if (resolvedProjectId && resolvedDesignId) navigate(lensPath);
+        }}
         title={`${label}: ${statusText}. Click to open lens.`}
-        className={`flex items-center gap-1.5 px-2 py-0.5 rounded border text-[11px] font-medium transition-colors hover:brightness-110 select-none ${badgeClass}`}
+        className={`flex items-center gap-1.5 px-2 py-0.5 rounded border text-[11px] font-medium transition-colors hover:brightness-110 select-none whitespace-nowrap shrink-0 ${badgeClass}`}
       >
-        <Icon className="w-3 h-3" />
-        <span className="font-semibold">{label}:</span>
-        <span className="flex items-center gap-1">
-          <StatusIcon className={`w-2.5 h-2.5 ${status === "computing" ? "animate-spin" : ""}`} />
+        <Icon className="w-3 h-3 shrink-0" />
+        <span className="font-semibold whitespace-nowrap">{label}:</span>
+        <span className="flex items-center gap-1 whitespace-nowrap">
+          <StatusIcon className={`w-2.5 h-2.5 shrink-0 ${status === "computing" ? "animate-spin" : ""}`} />
           <span>{statusText}</span>
         </span>
       </button>
@@ -218,10 +234,10 @@ export function AnalysisStatusStrip() {
   return (
     <>
       {/* Persistent Status Strip Bar */}
-      <footer className="h-9 border-t border-border-subtle bg-surface-raised px-3 flex items-center justify-between text-xs select-none shrink-0 z-30">
+      <footer className="h-9 border-t border-border-subtle bg-surface-raised px-3 flex items-center justify-between gap-3 text-xs select-none shrink-0 z-30">
         {/* Left: Engineering Analysis Status Chips */}
-        <div className="flex items-center space-x-2">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-text-muted hidden sm:inline">
+        <div className="flex items-center space-x-2 min-w-0 overflow-x-auto">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-text-muted hidden sm:inline shrink-0">
             Status:
           </span>
 
@@ -230,7 +246,7 @@ export function AnalysisStatusStrip() {
             IndianRupee,
             costStatus,
             costProgress,
-            `/projects/${projectId}/designs/${designId}/cost`
+            `/projects/${resolvedProjectId}/designs/${resolvedDesignId}/cost`
           )}
 
           {renderStatusPill(
@@ -238,7 +254,7 @@ export function AnalysisStatusStrip() {
             Radio,
             coverageStatus,
             coverageProgress,
-            `/projects/${projectId}/designs/${designId}/map`
+            `/projects/${resolvedProjectId}/designs/${resolvedDesignId}/map`
           )}
 
           {renderStatusPill(
@@ -246,12 +262,12 @@ export function AnalysisStatusStrip() {
             Activity,
             simulationStatus,
             simulationProgress,
-            `/projects/${projectId}/designs/${designId}/simulation`
+            `/projects/${resolvedProjectId}/designs/${resolvedDesignId}/simulation`
           )}
         </div>
 
         {/* Center: Contextual Next Action Guidance */}
-        <div className="hidden lg:flex items-center gap-2 max-w-xl truncate text-[11px]">
+        <div className="hidden xl:flex items-center gap-2 max-w-xl truncate text-[11px]">
           <span className="w-1.5 h-1.5 rounded-full bg-violet shrink-0" />
           <span className="text-text-secondary truncate">{nextAction.prompt}</span>
           <button

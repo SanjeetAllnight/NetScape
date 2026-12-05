@@ -26,6 +26,7 @@ import { DefaultReportService, type ReportService } from "@/application/services
 import { NominatimGeocodingService } from "@/services/geocoding/NominatimGeocodingService";
 import { OSM_TILE_SOURCE } from "@/services/map/TileSourceConfig";
 import { DefaultAnalysisCoordinator } from "@/application/analysisCoordinator";
+import { attachActivityTracker } from "@/application/activityTracker";
 
 export interface ApplicationContainer {
   readonly db: NetScapeDatabase;
@@ -65,6 +66,7 @@ export function createApplicationContainer(options: ContainerOptions = {}): Appl
   const tileSourceConfig = options.tileSourceConfig ?? OSM_TILE_SOURCE;
   const analysisCoordinator = new DefaultAnalysisCoordinator(repos, workerClient, hashService);
   const reportService = new DefaultReportService(repos, analysisCoordinator);
+  const detachActivityTracker = attachActivityTracker(designSession);
 
   // Proactively seed built-in hardware catalogue in the background
   repos.catalog.seedBuiltIns(1, []).catch(() => {});
@@ -83,6 +85,7 @@ export function createApplicationContainer(options: ContainerOptions = {}): Appl
     tileSourceConfig,
     analysisCoordinator,
     dispose() {
+      detachActivityTracker();
       workerClient.dispose();
       db.close();
     },

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Search, MapPin, Loader2, X, Columns2 } from "lucide-react";
 import { getApplicationContainer } from "@/application/container";
@@ -18,6 +18,7 @@ export function MapWorkspaceView() {
   const { designId } = useParams<{ projectId: string; designId: string }>();
 
   const aggregate = useDesignStore((s) => s.aggregate);
+  const lastCenteredProjectIdRef = useRef<string | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -38,7 +39,18 @@ export function MapWorkspaceView() {
       setLoadError(null);
       try {
         const container = getApplicationContainer();
-        await container.designSession.open(designId as DesignId);
+        const openedAgg = await container.designSession.open(designId as DesignId);
+        if (isMounted && lastCenteredProjectIdRef.current !== openedAgg.project.id) {
+          lastCenteredProjectIdRef.current = openedAgg.project.id;
+          const [lng, lat] = openedAgg.region.center.coordinates;
+          const hasSiteGeometry =
+            Boolean(openedAgg.region.boundary) ||
+            Object.keys(openedAgg.devicesById).length > 0;
+          useEditorStore.getState().setViewport({
+            center: [lat, lng],
+            zoom: hasSiteGeometry ? 18 : 16,
+          });
+        }
       } catch (err: unknown) {
         if (isMounted) {
           setLoadError(err instanceof Error ? err.message : "Failed to open design");
@@ -55,7 +67,7 @@ export function MapWorkspaceView() {
     return () => {
       isMounted = false;
       const container = getApplicationContainer();
-      container.designSession.close();
+      void container.designSession.flushPendingDrafts();
     };
   }, [designId]);
 
@@ -110,7 +122,8 @@ export function MapWorkspaceView() {
       <WorkbenchHeader />
 
       {/* Main Workspace Area (Full Map or Map + Topology Split View) */}
-      <div className="flex-1 relative overflow-hidden">
+      <main className="flex-1 relative overflow-hidden">
+        <h1 className="sr-only">Map Workspace</h1>
         {isLoading ? (
           <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-surface-canvas text-text-muted">
             <Loader2 className="w-8 h-8 animate-spin text-violet mb-3" />
@@ -139,15 +152,16 @@ export function MapWorkspaceView() {
             <DevicePalette onOpenTemplates={() => setIsTemplateModalOpen(true)} />
 
             {/* Dedicated Top Canvas Toolbar (Search, Stats & Split View Toggle) */}
-            <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[400] flex items-center gap-2">
+            <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[400] flex items-center gap-2 max-w-[calc(100vw-8.5rem)]">
               {/* Location Search Bar */}
-              <div className="w-60 sm:w-72 relative">
+              <div className="w-36 sm:w-56 md:w-72 relative">
                 <form onSubmit={handleSearch} className="relative shadow-xl">
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Jump to location..."
+                    aria-label="Jump to location"
                     className="w-full pl-8 pr-8 py-1.5 bg-surface-raised/95 backdrop-blur-md border border-border-strong rounded-full text-xs text-text-primary focus:border-violet focus:outline-none"
                   />
                   <Search className="w-3.5 h-3.5 text-text-muted absolute left-2.5 top-2.5 pointer-events-none" />
@@ -158,6 +172,7 @@ export function MapWorkspaceView() {
                         setSearchQuery("");
                         setSearchResults([]);
                       }}
+                      aria-label="Clear location search"
                       className="absolute right-2.5 top-2 text-text-muted hover:text-text-primary"
                     >
                       <X className="w-3.5 h-3.5" />
@@ -186,7 +201,7 @@ export function MapWorkspaceView() {
               </div>
 
               {/* Entity Count Badge Pill */}
-              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-raised/95 backdrop-blur-md border border-border-strong shadow-xl text-[11px] text-text-secondary font-mono">
+              <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-raised/95 backdrop-blur-md border border-border-strong shadow-xl text-[11px] text-text-secondary font-mono whitespace-nowrap shrink-0">
                 <span>{devicesCount} dev</span>
                 <span className="text-border-strong">•</span>
                 <span>{linksCount} links</span>
@@ -196,14 +211,14 @@ export function MapWorkspaceView() {
               <button
                 type="button"
                 onClick={() => setIsSplitView((prev) => !prev)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full backdrop-blur-md border shadow-xl text-xs font-medium transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full backdrop-blur-md border shadow-xl text-xs font-medium whitespace-nowrap shrink-0 transition-all ${
                   isSplitView
                     ? "bg-violet/20 border-violet text-violet shadow-violet/20"
                     : "bg-surface-raised/95 border-border-strong text-text-secondary hover:text-text-primary hover:border-violet/40"
                 }`}
                 title={isSplitView ? "Close Topology Split View" : "Split View: Map + Topology"}
               >
-                <Columns2 className="w-3.5 h-3.5" />
+                <Columns2 className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden md:inline">{isSplitView ? "Single View" : "Split View"}</span>
               </button>
             </div>
@@ -218,7 +233,7 @@ export function MapWorkspaceView() {
             />
           </>
         )}
-      </div>
+      </main>
 
       {/* Persistent Bottom Analysis Status Strip */}
       <AnalysisStatusStrip />

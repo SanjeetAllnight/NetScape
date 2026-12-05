@@ -18,8 +18,8 @@ export function renderGeographicSchematic(
   const width = canvas.width;
   const height = canvas.height;
 
-  // Dark workstation background
-  ctx.fillStyle = "#071117";
+  // Dark Carbon workstation background
+  ctx.fillStyle = "#121218";
   ctx.fillRect(0, 0, width, height);
 
   // Collect all coordinates to compute geographic bounding box
@@ -109,9 +109,9 @@ export function renderGeographicSchematic(
       else ctx.lineTo(x, y);
     });
     ctx.closePath();
-    ctx.fillStyle = "rgba(2, 151, 222, 0.08)";
+    ctx.fillStyle = "rgba(167, 139, 250, 0.08)";
     ctx.fill();
-    ctx.strokeStyle = "#0297DE";
+    ctx.strokeStyle = "#A78BFA";
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 4]);
     ctx.stroke();
@@ -187,33 +187,40 @@ export function renderGeographicSchematic(
     const x = toX(dev.position.coordinates[0]);
     const y = toY(dev.position.coordinates[1]);
 
-    // Outer glow
+    // Outer glow (Carbon & Electric Violet)
     ctx.beginPath();
     ctx.arc(x, y, 9, 0, Math.PI * 2);
-    ctx.fillStyle = "#10212A";
+    ctx.fillStyle = "#1A1A24";
     ctx.fill();
-    ctx.strokeStyle = "#0297DE";
+    ctx.strokeStyle = "#A78BFA";
     ctx.lineWidth = 2;
     ctx.stroke();
 
     // Center icon dot
     ctx.beginPath();
     ctx.arc(x, y, 4, 0, Math.PI * 2);
-    ctx.fillStyle = dev.type === "router" ? "#FC734D" : dev.type === "server" ? "#10b981" : "#0297DE";
+    ctx.fillStyle =
+      dev.type === "router"
+        ? "#F59E0B"
+        : dev.type === "server"
+        ? "#10B981"
+        : dev.type === "switch"
+        ? "#38BDF8"
+        : "#A78BFA";
     ctx.fill();
 
     // Device Label
     ctx.font = "10px Noto Sans, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillStyle = "#e2e8f0";
+    ctx.fillStyle = "#EAEAF2";
     ctx.fillText(dev.name, x, y + 18);
   }
 
   // 5. North Arrow
   const arrowX = width - 36;
   const arrowY = 36;
-  ctx.strokeStyle = "#0297DE";
-  ctx.fillStyle = "#0297DE";
+  ctx.strokeStyle = "#A78BFA";
+  ctx.fillStyle = "#A78BFA";
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(arrowX, arrowY - 14);
@@ -263,24 +270,24 @@ export function renderGeographicSchematic(
   ctx.textAlign = "left";
 
   // Legend items
-  ctx.fillStyle = "#FC734D";
+  ctx.fillStyle = "#F59E0B";
   ctx.fillRect(legX + 8, legY + 8, 8, 8);
-  ctx.fillStyle = "#cbd5e1";
+  ctx.fillStyle = "#EAEAF2";
   ctx.fillText("Router", legX + 20, legY + 15);
 
-  ctx.fillStyle = "#0297DE";
+  ctx.fillStyle = "#38BDF8";
   ctx.fillRect(legX + 80, legY + 8, 8, 8);
-  ctx.fillStyle = "#cbd5e1";
+  ctx.fillStyle = "#EAEAF2";
   ctx.fillText("Switch / AP", legX + 92, legY + 15);
 
   ctx.fillStyle = "#fbbf24";
   ctx.fillRect(legX + 8, legY + 28, 8, 2);
-  ctx.fillStyle = "#cbd5e1";
+  ctx.fillStyle = "#EAEAF2";
   ctx.fillText("Copper", legX + 20, legY + 33);
 
   ctx.fillStyle = "#06b6d4";
   ctx.fillRect(legX + 80, legY + 28, 8, 2);
-  ctx.fillStyle = "#cbd5e1";
+  ctx.fillStyle = "#EAEAF2";
   ctx.fillText("Fiber", legX + 92, legY + 33);
 }
 
@@ -297,7 +304,7 @@ export function renderTopologySchematic(
   const width = canvas.width;
   const height = canvas.height;
 
-  ctx.fillStyle = "#071117";
+  ctx.fillStyle = "#121218";
   ctx.fillRect(0, 0, width, height);
 
   const devices = report.devices;
@@ -343,15 +350,16 @@ export function renderTopologySchematic(
     const minY = Math.min(...ys);
     const maxY = Math.max(...ys);
 
-    const pad = 60;
+    const padX = 96;
+    const padY = 58;
     const spanX = maxX - minX || 1;
     const spanY = maxY - minY || 1;
 
     devices.forEach((d) => {
       const raw = posMap.get(d.id)!;
       posMap.set(d.id, {
-        x: pad + ((raw.x - minX) / spanX) * (width - pad * 2),
-        y: pad + ((raw.y - minY) / spanY) * (height - pad * 2),
+        x: padX + ((raw.x - minX) / spanX) * (width - padX * 2),
+        y: padY + ((raw.y - minY) / spanY) * (height - padY * 2),
       });
     });
   }
@@ -379,14 +387,17 @@ export function renderTopologySchematic(
   // 2. Draw Nodes
   for (const dev of devices) {
     const pos = posMap.get(dev.id)!;
-    const nodeW = 100;
+    ctx.font = "bold 10px Noto Sans, sans-serif";
+    const measuredW = typeof ctx.measureText === "function" ? ctx.measureText(dev.name).width : 90;
+    const nodeW = Math.max(108, Math.min(182, Math.ceil(measuredW + 22)));
     const nodeH = 44;
-    const nx = pos.x - nodeW / 2;
+    const clampedCx = Math.max(nodeW / 2 + 10, Math.min(width - nodeW / 2 - 10, pos.x));
+    const nx = clampedCx - nodeW / 2;
     const ny = pos.y - nodeH / 2;
 
-    // Node body
-    ctx.fillStyle = "#0c1820";
-    ctx.strokeStyle = "#0297DE";
+    // Node body (Carbon & Electric Violet)
+    ctx.fillStyle = "#1A1A24";
+    ctx.strokeStyle = "#A78BFA";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     if (typeof ctx.roundRect === "function") {
@@ -398,18 +409,25 @@ export function renderTopologySchematic(
     ctx.stroke();
 
     // Node header color tag
-    ctx.fillStyle = dev.type === "router" ? "#FC734D" : dev.type === "server" ? "#10b981" : "#0297DE";
+    ctx.fillStyle =
+      dev.type === "router"
+        ? "#F59E0B"
+        : dev.type === "server"
+        ? "#10B981"
+        : dev.type === "switch"
+        ? "#38BDF8"
+        : "#A78BFA";
     ctx.fillRect(nx, ny, nodeW, 4);
 
     // Node text
     ctx.font = "bold 10px Noto Sans, sans-serif";
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#EAEAF2";
     ctx.textAlign = "center";
-    ctx.fillText(dev.name, pos.x, ny + 19);
+    ctx.fillText(dev.name, clampedCx, ny + 19);
 
     ctx.font = "9px Noto Sans Mono, monospace";
-    ctx.fillStyle = "#94a3b8";
-    ctx.fillText(dev.type.toUpperCase(), pos.x, ny + 33);
+    ctx.fillStyle = "#A2A2B4";
+    ctx.fillText(dev.type.toUpperCase(), clampedCx, ny + 33);
   }
 }
 
@@ -427,7 +445,7 @@ export function renderCoverageHeatmap(
   const width = canvas.width;
   const height = canvas.height;
 
-  ctx.fillStyle = "#071117";
+  ctx.fillStyle = "#121218";
   ctx.fillRect(0, 0, width, height);
 
   if (!blob || report.coverage.status === "missing") {
