@@ -1,10 +1,9 @@
-# NetScape — Release Notes (v1.0.0)
+# NetScape — Release Notes (v1.1.0)
 
-**Release:** NetScape MVP Production Release (v1.0.0)  
+**Release:** NetScape 1.1 Productization & Experience Release (`v1.1.0`)  
 **Build Target:** Desktop-First Local-First Engineering Workstation  
 **Design Identity:** Concept A — Integrated Engineering Workbench (Carbon & Electric Violet)  
-**Date:** November 2026  
-**License:** MIT (Academic & Engineering Demonstration)  
+**Date:** December 2026  
 
 ---
 
@@ -122,9 +121,10 @@ To maintain production reliability, mathematical rigor, and zero-hallucination e
 
 ## 6. Verification Evidence Summary
 
-- **Total Unit & Integration Tests:** 161 tests across 23 test files (100% passing).
+- **Total Unit & Integration Tests:** 187 tests across 27 test files (100% passing).
 - **TypeScript Typecheck:** 0 errors (`tsc --noEmit` clean).
-- **ESLint Cleanliness:** 0 errors (4 documented non-blocking Leaflet container hook warnings).
-- **Dependency Cruiser:** 125 modules, 460 dependencies cruised, 0 architecture boundary violations.
-- **Production Build:** 19 precached PWA assets, optimized vendor chunk splitting (`vendor-pdf`, `vendor-leaflet`, `vendor-db`, `vendor-icons`).
+- **ESLint Cleanliness:** 0 errors (4 documented pre-existing `MapCanvas.tsx` hook warnings).
+- **Dependency Cruiser:** 140 modules, 571 dependencies cruised, 0 architecture boundary violations.
+- **Production Build:** 19 precached PWA assets (`2453.56 KiB`), optimized vendor chunk splitting (`vendor-pdf`, `vendor-leaflet`, `vendor-db`, `vendor-icons`).
+- **Release Acceptance Report:** See [`docs/NETSCAPE_1_1_FINAL_ACCEPTANCE_REPORT.md`](NETSCAPE_1_1_FINAL_ACCEPTANCE_REPORT.md).
 
