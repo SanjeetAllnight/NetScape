@@ -23,6 +23,7 @@ import {
   Database,
   Settings,
 } from "lucide-react";
+import { NetScapeLogo } from "@/components/ui/NetScapeLogo";
 import { useDesignStore } from "@/stores/designStore";
 import { useAnalysisStore } from "@/stores/analysisStore";
 import { useEditorStore } from "@/stores/editorStore";
@@ -96,8 +97,11 @@ export function WorkbenchHeader() {
     fetchDesigns();
   }, [projectId, designId]);
 
-  const currentDesign = designs.find((d) => d.id === designId) ?? aggregate?.design;
-  const currentSubRoute = location.pathname.split("/").pop() || "map";
+  const currentDesign = designs.find((d) => d.id === designId) ?? aggregate?.design ?? designs[0];
+  const activeDesignId = designId ?? currentDesign?.id ?? "";
+  const currentSubRoute = location.pathname.includes("/compare")
+    ? "map"
+    : location.pathname.split("/").pop() || "map";
 
   const handleSwitchDesign = (newDesignId: string) => {
     setIsDesignDropdownOpen(false);
@@ -130,9 +134,7 @@ export function WorkbenchHeader() {
             title="NetScape — All Projects"
             className="flex items-center gap-2 text-text-primary hover:text-violet transition-colors group"
           >
-            <div className="flex items-center justify-center w-6 h-6 rounded bg-carbon-deep border border-border-strong text-violet group-hover:border-violet/40">
-              <Network className="w-3.5 h-3.5" />
-            </div>
+            <NetScapeLogo className="w-6 h-6 shrink-0" />
             <span className="font-bold text-xs tracking-tight hidden md:inline">NetScape</span>
           </Link>
 
@@ -285,7 +287,7 @@ export function WorkbenchHeader() {
               Design
             </span>
             <NavLink
-              to={`/projects/${projectId}/designs/${designId}/map`}
+              to={`/projects/${projectId}/designs/${activeDesignId}/map`}
               onClick={() => setCoverageOverlay({ isDockOpen: false })}
               className={`px-2.5 py-1 rounded font-medium flex items-center gap-1.5 transition-colors ${
                 isMapActive
@@ -297,7 +299,7 @@ export function WorkbenchHeader() {
               <span>Map</span>
             </NavLink>
             <NavLink
-              to={`/projects/${projectId}/designs/${designId}/topology`}
+              to={`/projects/${projectId}/designs/${activeDesignId}/topology`}
               className={({ isActive }) =>
                 `px-2.5 py-1 rounded font-medium flex items-center gap-1.5 transition-colors ${
                   isActive
@@ -319,7 +321,7 @@ export function WorkbenchHeader() {
               Plan
             </span>
             <NavLink
-              to={`/projects/${projectId}/designs/${designId}/addressing`}
+              to={`/projects/${projectId}/designs/${activeDesignId}/addressing`}
               className={({ isActive }) =>
                 `px-2.5 py-1 rounded font-medium flex items-center gap-1.5 transition-colors ${
                   isActive
@@ -332,7 +334,7 @@ export function WorkbenchHeader() {
               <span>Addressing</span>
             </NavLink>
             <NavLink
-              to={`/projects/${projectId}/designs/${designId}/cost`}
+              to={`/projects/${projectId}/designs/${activeDesignId}/cost`}
               className={({ isActive }) =>
                 `px-2.5 py-1 rounded font-medium flex items-center gap-1.5 transition-colors ${
                   isActive
@@ -361,7 +363,7 @@ export function WorkbenchHeader() {
               onClick={() => {
                 setCoverageOverlay({ isDockOpen: true, visible: true });
                 if (!location.pathname.includes("/map")) {
-                  navigate(`/projects/${projectId}/designs/${designId}/map`);
+                  navigate(`/projects/${projectId}/designs/${activeDesignId}/map`);
                 }
               }}
               className={`px-2.5 py-1 rounded font-medium flex items-center gap-1.5 transition-colors ${
@@ -377,7 +379,7 @@ export function WorkbenchHeader() {
               )}
             </button>
             <NavLink
-              to={`/projects/${projectId}/designs/${designId}/simulation`}
+              to={`/projects/${projectId}/designs/${activeDesignId}/simulation`}
               className={({ isActive }) =>
                 `px-2.5 py-1 rounded font-medium flex items-center gap-1.5 transition-colors ${
                   isActive
@@ -402,7 +404,7 @@ export function WorkbenchHeader() {
               Deliver
             </span>
             <NavLink
-              to={`/projects/${projectId}/compare?a=${designId}`}
+              to={`/projects/${projectId}/compare?a=${activeDesignId}`}
               className={({ isActive }) =>
                 `px-2.5 py-1 rounded font-medium flex items-center gap-1.5 transition-colors ${
                   isActive
@@ -415,7 +417,7 @@ export function WorkbenchHeader() {
               <span>Compare</span>
             </NavLink>
             <NavLink
-              to={`/projects/${projectId}/designs/${designId}/report`}
+              to={`/projects/${projectId}/designs/${activeDesignId}/report`}
               className={({ isActive }) =>
                 `px-2.5 py-1 rounded font-medium flex items-center gap-1.5 transition-colors ${
                   isActive

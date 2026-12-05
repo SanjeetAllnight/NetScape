@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useParams, useSearchParams, Link } from "react-router-dom";
+import { WorkbenchHeader } from "@/features/shell/WorkbenchHeader";
+import { AnalysisStatusStrip } from "@/features/shell/AnalysisStatusStrip";
 import {
   GitCompare,
   Plus,
@@ -298,9 +300,13 @@ export function ComparisonView() {
 
   if (isLoading) {
     return (
-      <div className="flex-1 flex items-center justify-center bg-surface-canvas text-text-secondary text-sm">
-        <RefreshCw className="w-5 h-5 animate-spin mr-2 text-violet" />
-        Loading designs and cached analyses...
+      <div className="flex-1 flex flex-col h-screen bg-surface-canvas overflow-hidden">
+        <WorkbenchHeader />
+        <div className="flex-1 flex items-center justify-center text-text-secondary text-sm">
+          <RefreshCw className="w-5 h-5 animate-spin mr-2 text-violet" />
+          Loading designs and cached analyses...
+        </div>
+        <AnalysisStatusStrip />
       </div>
     );
   }
@@ -308,7 +314,8 @@ export function ComparisonView() {
   // Single Design Guard
   if (designs.length <= 1) {
     return (
-      <div className="flex-1 flex flex-col h-full bg-surface-canvas">
+      <div className="flex-1 flex flex-col h-screen bg-surface-canvas overflow-hidden">
+        <WorkbenchHeader />
         <div className="border-b border-border-subtle bg-surface-panel/80 px-6 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <GitCompare className="w-5 h-5 text-violet" />
@@ -339,6 +346,7 @@ export function ComparisonView() {
             Duplicate Design to Compare
           </button>
         </div>
+        <AnalysisStatusStrip />
       </div>
     );
   }
@@ -347,7 +355,9 @@ export function ComparisonView() {
   const designB = designs.find((d) => d.id === selectedDesignIdB);
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-surface-canvas overflow-y-auto">
+    <div className="flex-1 flex flex-col h-screen bg-surface-canvas overflow-hidden">
+      <WorkbenchHeader />
+      <div className="flex-1 flex flex-col overflow-y-auto">
       {/* Top Header Bar */}
       <div className="border-b border-border-subtle bg-surface-panel/80 px-6 py-4 flex flex-col gap-3">
         <div className="flex items-center justify-between">
@@ -658,6 +668,8 @@ export function ComparisonView() {
           </div>
         </div>
       </div>
+      </div>
+      <AnalysisStatusStrip />
     </div>
   );
 }

@@ -46,10 +46,10 @@ describe("Application Shell and Hash-Router Skeleton", () => {
     return render(<RouterProvider router={testRouter} />);
   }
 
-  it("renders the shell with NetScape identity and Phase 0 status banner", () => {
+  it("renders the shell with NetScape identity and clean workspace navigation", () => {
     renderWithRoute("#/");
     expect(screen.getByText("NetScape")).toBeInTheDocument();
-    expect(screen.getByText("Phase 0")).toBeInTheDocument();
+    expect(screen.queryByText("Phase 0")).not.toBeInTheDocument();
     expect(screen.getByText(/Projects dashboard module is not implemented yet/i)).toBeInTheDocument();
   });
 

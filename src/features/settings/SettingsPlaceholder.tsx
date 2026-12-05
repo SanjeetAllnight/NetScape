@@ -1,4 +1,5 @@
-import { Settings, HardDrive } from "lucide-react";
+import { Settings, HardDrive, Info } from "lucide-react";
+import { NetScapeLogo } from "@/components/ui/NetScapeLogo";
 
 export function SettingsPlaceholder() {
   return (
@@ -66,6 +67,37 @@ export function SettingsPlaceholder() {
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-panel border border-border-subtle text-[11px]">
               <span className="w-3 h-3 rounded-full bg-[#A78BFA]" />
               <span className="font-mono text-violet font-semibold">#A78BFA Violet</span>
+            </div>
+          </div>
+        </div>
+
+        {/* About NetScape Card */}
+        <div className="p-5 rounded-xl bg-surface-raised border border-border-strong space-y-3 shadow-xl">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <NetScapeLogo className="w-6 h-6 shrink-0" />
+              <div>
+                <h2 className="font-semibold text-sm text-text-primary flex items-center gap-2">
+                  About NetScape
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-violet/15 text-violet border border-violet/30">
+                    v1.1 Workstation
+                  </span>
+                </h2>
+              </div>
+            </div>
+            <Info className="w-4 h-4 text-text-muted" />
+          </div>
+          <p className="text-xs text-text-secondary leading-relaxed">
+            NetScape is a desktop-first, local-first map-based network infrastructure planning workstation. Projects, physical site boundaries, logical topologies, VLSM plans, CAPEX/OPEX cost models, RF wireless coverage heatmaps, failure-scenario simulations, and A4 PDF reports run directly in your browser using IndexedDB and dedicated Web Workers with zero cloud backend required.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-[11px]">
+            <div className="p-3 rounded-lg bg-surface-panel border border-border-subtle">
+              <span className="text-text-muted block mb-1">Core Technology Stack</span>
+              <span className="text-text-primary font-mono">React 18 • TypeScript • Vite • Dexie • Zustand</span>
+            </div>
+            <div className="p-3 rounded-lg bg-surface-panel border border-border-subtle">
+              <span className="text-text-muted block mb-1">Geospatial, Graph &amp; Reporting</span>
+              <span className="text-text-primary font-mono">Leaflet • Geoman • React Flow • Proj4 • jsPDF</span>
             </div>
           </div>
         </div>

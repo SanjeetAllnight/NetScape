@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { Network, Database, Settings, ShieldAlert, Wifi, WifiOff, Search } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Network, Database, Settings, Wifi, WifiOff, Search } from "lucide-react";
+import { NetScapeLogo } from "@/components/ui/NetScapeLogo";
 import { UpdatePrompt } from "@/features/shell/UpdatePrompt";
 import { CommandPalette } from "@/features/shell/CommandPalette";
 
@@ -53,15 +53,15 @@ export function AppShell() {
       {/* Top Header */}
       <header className="h-14 border-b border-border-subtle bg-surface-raised px-4 flex items-center justify-between">
         <div className="flex items-center space-x-3">
-          <div className="flex items-center justify-center w-8 h-8 rounded bg-carbon-deep border border-border-strong text-violet">
-            <Network className="w-5 h-5" />
+          <NetScapeLogo className="w-8 h-8 shrink-0" />
+          <div className="flex items-baseline gap-2.5">
+            <span className="font-semibold text-base tracking-tight text-text-primary">
+              NetScape
+            </span>
+            <span className="text-xs text-text-muted hidden sm:inline">
+              Network Infrastructure Planning Workstation
+            </span>
           </div>
-          <span className="font-semibold text-base tracking-tight text-text-primary">
-            NetScape
-          </span>
-          <span className="text-xs text-text-muted hidden sm:inline">
-            Smart Map-Based Network Infrastructure Planning Workstation
-          </span>
         </div>
 
         <div className="flex items-center space-x-3">
@@ -147,22 +147,6 @@ export function AppShell() {
           </nav>
         </div>
       </header>
-
-      {/* Engineering Baseline Status Banner */}
-      <div className="bg-surface-panel border-b border-border-subtle px-4 py-2 flex items-center justify-between text-xs">
-        <div className="flex items-center space-x-2">
-          <Badge variant="stale" className="gap-1 font-mono uppercase tracking-wider">
-            <ShieldAlert className="w-3 h-3" />
-            Phase 0
-          </Badge>
-          <span className="text-text-secondary">
-            Engineering Foundation Active — Pure local-first client architecture with Dexie IndexedDB persistence.
-          </span>
-        </div>
-        <span className="text-text-muted font-mono text-[11px] hidden md:inline">
-          HashRouter • Web Workers • Zero Cloud Dependencies
-        </span>
-      </div>
 
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col">
