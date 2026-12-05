@@ -4,6 +4,8 @@ import { Network, Database, Settings, Wifi, WifiOff, Search } from "lucide-react
 import { NetScapeLogo } from "@/components/ui/NetScapeLogo";
 import { UpdatePrompt } from "@/features/shell/UpdatePrompt";
 import { CommandPalette } from "@/features/shell/CommandPalette";
+import { KeyboardShortcutsModal } from "@/features/shell/KeyboardShortcutsModal";
+import { GuidedDemoTour } from "@/features/demo/GuidedDemoTour";
 
 export function AppShell() {
   const location = useLocation();
@@ -14,6 +16,7 @@ export function AppShell() {
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -27,12 +30,24 @@ export function AppShell() {
     };
   }, []);
 
-  // Global Ctrl/Cmd + K shortcut listener for root shell
+  // Global Ctrl/Cmd + K and ? shortcut listener
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setIsCommandPaletteOpen((prev) => !prev);
+      } else if (
+        e.key === "?" &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !(e.target instanceof HTMLInputElement) &&
+        !(e.target instanceof HTMLTextAreaElement) &&
+        !(e.target instanceof HTMLSelectElement)
+      ) {
+        e.preventDefault();
+        setIsShortcutsOpen((prev) => !prev);
+      } else if (e.key === "Escape") {
+        setIsShortcutsOpen(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -44,6 +59,8 @@ export function AppShell() {
       <div className="h-screen w-screen flex flex-col bg-surface-canvas text-text-primary overflow-hidden">
         <Outlet />
         <UpdatePrompt />
+        <GuidedDemoTour />
+        <KeyboardShortcutsModal isOpen={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />
       </div>
     );
   }
@@ -159,6 +176,8 @@ export function AppShell() {
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
       />
+      <KeyboardShortcutsModal isOpen={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />
+      <GuidedDemoTour />
     </div>
   );
 }

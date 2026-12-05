@@ -52,6 +52,7 @@ export interface EditorStoreState {
   coverageOverlay: CoverageOverlayState;
   measureDistanceM: number | null;
   measurePointCount: number;
+  guidedDemoStep: number | null;
 
   setActiveTool: (tool: EditorTool) => void;
   setCatalogItemIdToPlace: (id: CatalogItemId | null) => void;
@@ -61,6 +62,7 @@ export interface EditorStoreState {
   setViewport: (viewport: MapViewport) => void;
   setCoverageOverlay: (patch: Partial<CoverageOverlayState>) => void;
   setMeasureStats: (distanceM: number | null, pointCount: number) => void;
+  setGuidedDemoStep: (step: number | null) => void;
   resetEditor: () => void;
 }
 
@@ -86,9 +88,12 @@ export const useEditorStore = create<EditorStoreState>((set) => ({
   coverageOverlay: DEFAULT_COVERAGE_OVERLAY,
   measureDistanceM: null,
   measurePointCount: 0,
+  guidedDemoStep: null,
 
   setMeasureStats: (measureDistanceM, measurePointCount) =>
     set({ measureDistanceM, measurePointCount }),
+
+  setGuidedDemoStep: (guidedDemoStep) => set({ guidedDemoStep }),
 
   setCoverageOverlay: (patch) =>
     set((state) => ({

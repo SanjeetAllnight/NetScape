@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { getApplicationContainer } from "@/application/container";
 import { CreateProjectModal } from "./CreateProjectModal";
 import { loadDemoProject } from "@/demo/demoProject";
+import { useEditorStore } from "@/stores/editorStore";
 import type { Project } from "@/contracts/domain";
 
 interface ProjectSummaryStats {
@@ -81,7 +82,7 @@ export function ProjectsView() {
     navigate(`/projects/${projectId}/designs/${baselineDesignId}/map`);
   };
 
-  const handleLoadDemo = async () => {
+  const handleLoadDemo = async (startTour = false) => {
     setIsLoadingDemo(true);
     setError(null);
     try {
@@ -91,6 +92,9 @@ export function ProjectsView() {
         container.repos
       );
       await loadProjects();
+      if (startTour) {
+        useEditorStore.getState().setGuidedDemoStep(0);
+      }
       navigate(`/projects/${projectId}/designs/${baselineDesignId}/map`);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to load demo project");
@@ -155,7 +159,16 @@ export function ProjectsView() {
 
         <div className="flex items-center gap-2.5">
           <Button
-            onClick={handleLoadDemo}
+            onClick={() => handleLoadDemo(true)}
+            disabled={isLoadingDemo}
+            variant="secondary"
+            size="sm"
+            className="gap-1.5 border-border-strong text-text-secondary hover:text-text-primary"
+          >
+            <span>Guided Tour</span>
+          </Button>
+          <Button
+            onClick={() => handleLoadDemo(false)}
             disabled={isLoadingDemo}
             variant="secondary"
             size="sm"
@@ -246,7 +259,7 @@ export function ProjectsView() {
           </p>
           <div className="flex items-center gap-3">
             <Button
-              onClick={handleLoadDemo}
+              onClick={() => handleLoadDemo(false)}
               disabled={isLoadingDemo}
               variant="secondary"
               size="sm"
