@@ -15,7 +15,8 @@ export type EditorTool =
   | "place-device"
   | "connect-link"
   | "draw-boundary"
-  | "draw-obstacle";
+  | "draw-obstacle"
+  | "measure";
 
 export interface SelectedEntity {
   type: "device" | "link" | "obstacle" | "region";
@@ -49,6 +50,8 @@ export interface EditorStoreState {
   linkDraft: LinkDraft | null;
   viewport: MapViewport;
   coverageOverlay: CoverageOverlayState;
+  measureDistanceM: number | null;
+  measurePointCount: number;
 
   setActiveTool: (tool: EditorTool) => void;
   setCatalogItemIdToPlace: (id: CatalogItemId | null) => void;
@@ -57,6 +60,7 @@ export interface EditorStoreState {
   setLinkDraft: (draft: LinkDraft | null) => void;
   setViewport: (viewport: MapViewport) => void;
   setCoverageOverlay: (patch: Partial<CoverageOverlayState>) => void;
+  setMeasureStats: (distanceM: number | null, pointCount: number) => void;
   resetEditor: () => void;
 }
 
@@ -80,6 +84,11 @@ export const useEditorStore = create<EditorStoreState>((set) => ({
   linkDraft: null,
   viewport: DEFAULT_VIEWPORT,
   coverageOverlay: DEFAULT_COVERAGE_OVERLAY,
+  measureDistanceM: null,
+  measurePointCount: 0,
+
+  setMeasureStats: (measureDistanceM, measurePointCount) =>
+    set({ measureDistanceM, measurePointCount }),
 
   setCoverageOverlay: (patch) =>
     set((state) => ({

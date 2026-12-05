@@ -98,6 +98,8 @@ export function MapCanvas() {
   const obstaclesLayerRef = useRef<L.LayerGroup>(L.layerGroup());
   const linksLayerRef = useRef<L.LayerGroup>(L.layerGroup());
   const devicesLayerRef = useRef<L.LayerGroup>(L.layerGroup());
+  const measureLayerRef = useRef<L.LayerGroup>(L.layerGroup());
+  const measurePointsRef = useRef<L.LatLng[]>([]);
 
   // Initialize Map
   useEffect(() => {
@@ -136,6 +138,7 @@ export function MapCanvas() {
     obstaclesLayerRef.current.addTo(map);
     linksLayerRef.current.addTo(map);
     devicesLayerRef.current.addTo(map);
+    measureLayerRef.current.addTo(map);
 
     // Viewport persistence
     map.on("moveend", () => {
@@ -159,6 +162,32 @@ export function MapCanvas() {
         });
         useEditorStore.getState().setActiveTool("select");
         useEditorStore.getState().setCatalogItemIdToPlace(null);
+      } else if (tool === "measure") {
+        const pts = measurePointsRef.current;
+        pts.push(e.latlng);
+        const layer = measureLayerRef.current;
+        layer.clearLayers();
+        let totalM = 0;
+        for (let i = 1; i < pts.length; i++) {
+          totalM += map.distance(pts[i - 1]!, pts[i]!);
+        }
+        if (pts.length >= 2) {
+          L.polyline(pts, { color: "#A78BFA", weight: 2.5, dashArray: "6, 6" }).addTo(layer);
+        }
+        pts.forEach((pt, idx) => {
+          const marker = L.circleMarker(pt, {
+            radius: 4,
+            color: "#A78BFA",
+            fillColor: "#0B0B10",
+            fillOpacity: 1,
+            weight: 2,
+          }).addTo(layer);
+          if (idx === pts.length - 1 && pts.length >= 2) {
+            const label = totalM >= 1000 ? `${(totalM / 1000).toFixed(3)} km` : `${totalM.toFixed(1)} m`;
+            marker.bindTooltip(`${label} (geometric)`, { permanent: true, direction: "top" }).openTooltip();
+          }
+        });
+        useEditorStore.getState().setMeasureStats(pts.length >= 2 ? totalM : null, pts.length);
       } else if (tool === "select") {
         useEditorStore.getState().setSelectedEntity(null);
       }
@@ -235,12 +264,19 @@ export function MapCanvas() {
         (map.pm as unknown as { finishDraw?: () => boolean }).finishDraw?.();
       }
     };
+    const handleClearMeasure = () => {
+      measurePointsRef.current = [];
+      measureLayerRef.current.clearLayers();
+      useEditorStore.getState().setMeasureStats(null, 0);
+    };
     window.addEventListener("netscape:finish-draw", handleFinishDraw);
+    window.addEventListener("netscape:clear-measure", handleClearMeasure);
 
     mapInstanceRef.current = map;
 
     return () => {
       window.removeEventListener("netscape:finish-draw", handleFinishDraw);
+      window.removeEventListener("netscape:clear-measure", handleClearMeasure);
       map.remove();
       mapInstanceRef.current = null;
     };
@@ -250,6 +286,12 @@ export function MapCanvas() {
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map || !map.pm) return;
+
+    if (activeTool !== "measure" && measurePointsRef.current.length > 0) {
+      measurePointsRef.current = [];
+      measureLayerRef.current.clearLayers();
+      useEditorStore.getState().setMeasureStats(null, 0);
+    }
 
     if (activeTool === "draw-boundary" || activeTool === "draw-obstacle") {
       map.pm.enableDraw("Polygon", {

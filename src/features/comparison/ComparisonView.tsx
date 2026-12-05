@@ -15,6 +15,11 @@ import {
 } from "lucide-react";
 import { getApplicationContainer } from "@/application/container";
 import { computeStructuralDiff, compareMetric } from "@/domain/comparison/compareDesigns";
+import {
+  buildCostEngineInput,
+  buildCoverageEngineInput,
+  buildSimulationEngineInput,
+} from "@/domain/inputBuilders";
 import type {
   ProjectId,
   DesignId,
@@ -35,6 +40,7 @@ interface DesignAnalysisBundle {
   cost: Extract<AnalysisRecord, { type: "cost" }> | null;
   coverage: Extract<AnalysisRecord, { type: "coverage" }> | null;
   simulation: Extract<AnalysisRecord, { type: "simulation" }> | null;
+  stale: { cost: boolean; coverage: boolean; simulation: boolean };
 }
 
 export function ComparisonView() {
@@ -48,8 +54,18 @@ export function ComparisonView() {
   const [aggregateA, setAggregateA] = useState<DesignAggregate | null>(null);
   const [aggregateB, setAggregateB] = useState<DesignAggregate | null>(null);
 
-  const [analysesA, setAnalysesA] = useState<DesignAnalysisBundle>({ cost: null, coverage: null, simulation: null });
-  const [analysesB, setAnalysesB] = useState<DesignAnalysisBundle>({ cost: null, coverage: null, simulation: null });
+  const [analysesA, setAnalysesA] = useState<DesignAnalysisBundle>({
+    cost: null,
+    coverage: null,
+    simulation: null,
+    stale: { cost: false, coverage: false, simulation: false },
+  });
+  const [analysesB, setAnalysesB] = useState<DesignAnalysisBundle>({
+    cost: null,
+    coverage: null,
+    simulation: null,
+    stale: { cost: false, coverage: false, simulation: false },
+  });
 
   const [isLoading, setIsLoading] = useState(true);
   const [runningAnalysis, setRunningAnalysis] = useState<string | null>(null); // e.g. "A:cost"
@@ -102,22 +118,53 @@ export function ComparisonView() {
         container.repos.analyses.getLatest(designId, "simulation"),
       ]);
 
+      let staleCost = false;
+      let staleCov = false;
+      let staleSim = false;
+      if (agg) {
+        try {
+          if (cost) {
+            const h = await container.hashService.hashCanonical(buildCostEngineInput(agg));
+            staleCost = cost.inputHash !== h;
+          }
+        } catch {
+          staleCost = false;
+        }
+        try {
+          if (coverage) {
+            const h = await container.hashService.hashCanonical(buildCoverageEngineInput(agg));
+            staleCov = coverage.inputHash !== h;
+          }
+        } catch {
+          staleCov = false;
+        }
+        try {
+          if (simulation) {
+            const h = await container.hashService.hashCanonical(buildSimulationEngineInput(agg));
+            staleSim = simulation.inputHash !== h;
+          }
+        } catch {
+          staleSim = false;
+        }
+      }
+
       setAna({
         cost: (cost as Extract<AnalysisRecord, { type: "cost" }>) ?? null,
         coverage: (coverage as Extract<AnalysisRecord, { type: "coverage" }>) ?? null,
         simulation: (simulation as Extract<AnalysisRecord, { type: "simulation" }>) ?? null,
+        stale: { cost: staleCost, coverage: staleCov, simulation: staleSim },
       });
     } catch (err) {
       console.error("Error loading design data:", err);
     }
-  }, [container.repos.designs, container.repos.analyses]);
+  }, [container.repos.designs, container.repos.analyses, container.hashService]);
 
   useEffect(() => {
     if (selectedDesignIdA) {
       loadDesignData(selectedDesignIdA, setAggregateA, setAnalysesA);
     } else {
       setAggregateA(null);
-      setAnalysesA({ cost: null, coverage: null, simulation: null });
+      setAnalysesA({ cost: null, coverage: null, simulation: null, stale: { cost: false, coverage: false, simulation: false } });
     }
   }, [selectedDesignIdA, loadDesignData]);
 
@@ -126,7 +173,7 @@ export function ComparisonView() {
       loadDesignData(selectedDesignIdB, setAggregateB, setAnalysesB);
     } else {
       setAggregateB(null);
-      setAnalysesB({ cost: null, coverage: null, simulation: null });
+      setAnalysesB({ cost: null, coverage: null, simulation: null, stale: { cost: false, coverage: false, simulation: false } });
     }
   }, [selectedDesignIdB, loadDesignData]);
 
@@ -538,24 +585,24 @@ export function ComparisonView() {
               2. Cost Estimation (CAPEX, OPEX, TCO)
             </span>
             <div className="flex items-center gap-3">
-              {!costA && (
+              {(!costA || analysesA.stale.cost) && (
                 <button
                   onClick={() => handleRunAnalysis("A", "cost")}
                   disabled={runningAnalysis === "A:cost"}
                   className="px-2.5 py-1 rounded bg-violet/15 text-violet hover:bg-violet/25 text-[11px] font-medium flex items-center gap-1"
                 >
                   <RefreshCw className={`w-3 h-3 ${runningAnalysis === "A:cost" ? "animate-spin" : ""}`} />
-                  Run Cost for A
+                  {analysesA.stale.cost ? "Recalculate A (Out of date)" : "Run Cost for A"}
                 </button>
               )}
-              {!costB && (
+              {(!costB || analysesB.stale.cost) && (
                 <button
                   onClick={() => handleRunAnalysis("B", "cost")}
                   disabled={runningAnalysis === "B:cost"}
                   className="px-2.5 py-1 rounded bg-[#38BDF8]/15 text-[#38BDF8] hover:bg-[#38BDF8]/25 text-[11px] font-medium flex items-center gap-1"
                 >
                   <RefreshCw className={`w-3 h-3 ${runningAnalysis === "B:cost" ? "animate-spin" : ""}`} />
-                  Run Cost for B
+                  {analysesB.stale.cost ? "Recalculate B (Out of date)" : "Run Cost for B"}
                 </button>
               )}
             </div>
@@ -578,24 +625,24 @@ export function ComparisonView() {
               3. Wireless RF Coverage & Dead Zones
             </span>
             <div className="flex items-center gap-3">
-              {!covA && (
+              {(!covA || analysesA.stale.coverage) && (
                 <button
                   onClick={() => handleRunAnalysis("A", "coverage")}
                   disabled={runningAnalysis === "A:coverage"}
                   className="px-2.5 py-1 rounded bg-violet/15 text-violet hover:bg-violet/25 text-[11px] font-medium flex items-center gap-1"
                 >
                   <RefreshCw className={`w-3 h-3 ${runningAnalysis === "A:coverage" ? "animate-spin" : ""}`} />
-                  Run Coverage for A
+                  {analysesA.stale.coverage ? "Recompute A (Out of date)" : "Run Coverage for A"}
                 </button>
               )}
-              {!covB && (
+              {(!covB || analysesB.stale.coverage) && (
                 <button
                   onClick={() => handleRunAnalysis("B", "coverage")}
                   disabled={runningAnalysis === "B:coverage"}
                   className="px-2.5 py-1 rounded bg-[#38BDF8]/15 text-[#38BDF8] hover:bg-[#38BDF8]/25 text-[11px] font-medium flex items-center gap-1"
                 >
                   <RefreshCw className={`w-3 h-3 ${runningAnalysis === "B:coverage" ? "animate-spin" : ""}`} />
-                  Run Coverage for B
+                  {analysesB.stale.coverage ? "Recompute B (Out of date)" : "Run Coverage for B"}
                 </button>
               )}
             </div>
