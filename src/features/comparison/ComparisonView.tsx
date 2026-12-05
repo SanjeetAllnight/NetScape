@@ -14,6 +14,7 @@ import {
   Layers,
 } from "lucide-react";
 import { getApplicationContainer } from "@/application/container";
+import { useActivityStore } from "@/stores/activityStore";
 import { computeStructuralDiff, compareMetric } from "@/domain/comparison/compareDesigns";
 import {
   buildCostEngineInput,
@@ -210,6 +211,11 @@ export function ComparisonView() {
         selectedDesignIdA,
         "Alternative Design"
       );
+      useActivityStore.getState().recordEvent({
+        category: "design",
+        title: "Duplicated design for comparison",
+        detail: `Created Alternative Design (${newDesignId})`,
+      });
       await loadDesigns();
       handleSelectB(newDesignId);
     } catch (err) {

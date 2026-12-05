@@ -807,3 +807,35 @@ export async function loadDemoProject(
 
   return { projectId, baselineDesignId };
 }
+
+/**
+ * Safe demo entry helper for Guided Demo Mode: opens an existing isolated DEMO project
+ * if present without modifying any user project, or creates a fresh isolated demo project.
+ */
+export async function openOrCreateDemoProject(
+  projectService: ProjectService,
+  repos: Repositories
+): Promise<{ projectId: ProjectId; baselineDesignId: DesignId; reusedExisting: boolean }> {
+  const existingProjects = await projectService.listProjects();
+  const existingDemo = existingProjects.find(
+    (p) => p.name === "DEMO: Engineering Campus Workstation"
+  );
+
+  if (existingDemo) {
+    const designs = await projectService.listDesigns(existingDemo.id);
+    const baseline = designs.find((d) => d.isBaseline) ?? designs[0];
+    if (baseline) {
+      return {
+        projectId: existingDemo.id,
+        baselineDesignId: baseline.id,
+        reusedExisting: true,
+      };
+    }
+  }
+
+  const created = await loadDemoProject(projectService, repos);
+  return {
+    ...created,
+    reusedExisting: false,
+  };
+}

@@ -1,11 +1,14 @@
 import { useState, useEffect } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { Network, Database, Settings, Wifi, WifiOff, Search } from "lucide-react";
+import { Network, Database, Settings, Wifi, WifiOff, Search, History, Keyboard } from "lucide-react";
 import { NetScapeLogo } from "@/components/ui/NetScapeLogo";
 import { UpdatePrompt } from "@/features/shell/UpdatePrompt";
 import { CommandPalette } from "@/features/shell/CommandPalette";
 import { KeyboardShortcutsModal } from "@/features/shell/KeyboardShortcutsModal";
+import { ActivityCentreModal } from "@/features/shell/ActivityCentreModal";
+import { isEditableTarget } from "@/features/shell/shortcuts";
 import { GuidedDemoTour } from "@/features/demo/GuidedDemoTour";
+import { useActivityStore } from "@/stores/activityStore";
 
 export function AppShell() {
   const location = useLocation();
@@ -17,6 +20,8 @@ export function AppShell() {
   );
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const [isActivityOpen, setIsActivityOpen] = useState(false);
+  const sessionActivityCount = useActivityStore((s) => s.entries.length);
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -30,29 +35,31 @@ export function AppShell() {
     };
   }, []);
 
-  // Global Ctrl/Cmd + K and ? shortcut listener
+  // Global Ctrl/Cmd + K and ? shortcut listener (non-workspace routes; workspace routes handle in WorkbenchHeader)
   useEffect(() => {
+    if (isWorkspace) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setIsCommandPaletteOpen((prev) => !prev);
       } else if (
         e.key === "?" &&
         !e.ctrlKey &&
         !e.metaKey &&
-        !(e.target instanceof HTMLInputElement) &&
-        !(e.target instanceof HTMLTextAreaElement) &&
-        !(e.target instanceof HTMLSelectElement)
+        !e.altKey &&
+        !isEditableTarget(e.target)
       ) {
         e.preventDefault();
         setIsShortcutsOpen((prev) => !prev);
       } else if (e.key === "Escape") {
+        setIsCommandPaletteOpen(false);
         setIsShortcutsOpen(false);
+        setIsActivityOpen(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [isWorkspace]);
 
   if (isWorkspace) {
     return (
@@ -60,7 +67,6 @@ export function AppShell() {
         <Outlet />
         <UpdatePrompt />
         <GuidedDemoTour />
-        <KeyboardShortcutsModal isOpen={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />
       </div>
     );
   }
@@ -75,23 +81,49 @@ export function AppShell() {
             <span className="font-semibold text-base tracking-tight text-text-primary">
               NetScape
             </span>
-            <span className="text-xs text-text-muted hidden sm:inline">
+            <span className="text-xs text-text-muted hidden xl:inline whitespace-nowrap">
               Network Infrastructure Planning Workstation
             </span>
           </div>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-2 sm:space-x-3">
           {/* Quick command search trigger */}
           <button
             onClick={() => setIsCommandPaletteOpen(true)}
-            className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-panel hover:bg-surface-elevated border border-border-subtle text-text-muted hover:text-text-primary text-xs transition-colors"
+            className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-panel hover:bg-surface-elevated border border-border-subtle text-text-muted hover:text-text-primary text-xs transition-colors whitespace-nowrap shrink-0"
+            title="Open Command Palette (Ctrl+K)"
           >
-            <Search className="w-3.5 h-3.5 text-violet" />
-            <span>Search commands...</span>
-            <kbd className="px-1.5 py-0.2 rounded border border-border-strong bg-surface-elevated text-[9px] font-mono text-text-muted">
+            <Search className="w-3.5 h-3.5 text-violet shrink-0" />
+            <span className="whitespace-nowrap">Search commands...</span>
+            <kbd className="px-1.5 py-0.2 rounded border border-border-strong bg-surface-elevated text-[9px] font-mono text-text-muted whitespace-nowrap">
               Ctrl K
             </kbd>
+          </button>
+
+          {/* Engineering Activity Centre trigger */}
+          <button
+            type="button"
+            onClick={() => setIsActivityOpen(true)}
+            title="Engineering Activity Centre"
+            aria-label="Open Engineering Activity Centre"
+            className="relative p-1.5 rounded bg-surface-panel hover:bg-surface-elevated border border-border-subtle text-text-muted hover:text-text-primary transition-colors"
+          >
+            <History className="w-3.5 h-3.5" />
+            {sessionActivityCount > 0 && (
+              <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-violet" />
+            )}
+          </button>
+
+          {/* Keyboard Shortcuts trigger */}
+          <button
+            type="button"
+            onClick={() => setIsShortcutsOpen(true)}
+            title="Keyboard Shortcuts (?)"
+            aria-label="Open Keyboard Shortcuts"
+            className="p-1.5 rounded bg-surface-panel hover:bg-surface-elevated border border-border-subtle text-text-muted hover:text-text-primary transition-colors"
+          >
+            <Keyboard className="w-3.5 h-3.5" />
           </button>
 
           {/* Online / Offline status badge */}
@@ -175,8 +207,11 @@ export function AppShell() {
       <CommandPalette
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
+        onOpenShortcuts={() => setIsShortcutsOpen(true)}
+        onOpenActivity={() => setIsActivityOpen(true)}
       />
       <KeyboardShortcutsModal isOpen={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />
+      <ActivityCentreModal isOpen={isActivityOpen} onClose={() => setIsActivityOpen(false)} />
       <GuidedDemoTour />
     </div>
   );

@@ -22,14 +22,20 @@ import {
   FolderKanban,
   Database,
   Settings,
+  History,
+  Keyboard,
 } from "lucide-react";
 import { NetScapeLogo } from "@/components/ui/NetScapeLogo";
 import { useDesignStore } from "@/stores/designStore";
 import { useAnalysisStore } from "@/stores/analysisStore";
 import { useEditorStore } from "@/stores/editorStore";
+import { useActivityStore } from "@/stores/activityStore";
 import { getApplicationContainer } from "@/application/container";
 import { ProjectSettingsModal } from "@/features/settings/ProjectSettingsModal";
 import { CommandPalette } from "@/features/shell/CommandPalette";
+import { KeyboardShortcutsModal } from "@/features/shell/KeyboardShortcutsModal";
+import { ActivityCentreModal } from "@/features/shell/ActivityCentreModal";
+import { isEditableTarget } from "@/features/shell/shortcuts";
 import type { Design } from "@/contracts/domain";
 import type { ProjectId, DesignId } from "@/contracts/primitives";
 
@@ -53,6 +59,9 @@ export function WorkbenchHeader() {
   const [isDesignDropdownOpen, setIsDesignDropdownOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
+  const [isActivityOpen, setIsActivityOpen] = useState(false);
+  const sessionActivityCount = useActivityStore((s) => s.entries.length);
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
@@ -70,12 +79,26 @@ export function WorkbenchHeader() {
     };
   }, []);
 
-  // Global Ctrl/Cmd + K shortcut listener
+  // Global Ctrl/Cmd + K, ?, and Escape shortcut listener for workspace routes
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setIsCommandPaletteOpen((prev) => !prev);
+      } else if (
+        e.key === "?" &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !isEditableTarget(e.target)
+      ) {
+        e.preventDefault();
+        setIsShortcutsOpen((prev) => !prev);
+      } else if (e.key === "Escape") {
+        setIsCommandPaletteOpen(false);
+        setIsShortcutsOpen(false);
+        setIsActivityOpen(false);
+        setIsSettingsOpen(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -114,6 +137,11 @@ export function WorkbenchHeader() {
     try {
       const container = getApplicationContainer();
       const newDesignId = await container.projectService.duplicateDesign(designId as DesignId);
+      useActivityStore.getState().recordEvent({
+        category: "design",
+        title: "Duplicated design variation",
+        detail: `Created new design ${newDesignId}`,
+      });
       navigate(`/projects/${projectId}/designs/${newDesignId}/${currentSubRoute}`);
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Failed to duplicate design");
@@ -124,6 +152,7 @@ export function WorkbenchHeader() {
   const isCoverageActive = location.pathname.includes("/map") && coverageOverlay.isDockOpen;
 
   return (
+    <>
     <header className="border-b border-border-subtle bg-surface-raised flex flex-col select-none z-30 shrink-0">
       {/* Top Row: Application Bar */}
       <div className="h-11 px-3 sm:px-4 flex items-center justify-between gap-3 border-b border-border-subtle/60 text-xs">
@@ -267,10 +296,36 @@ export function WorkbenchHeader() {
             <span className="hidden md:inline">{isOnline ? "Online" : "Offline"}</span>
           </div>
 
+          {/* Engineering Activity Centre Trigger */}
+          <button
+            type="button"
+            onClick={() => setIsActivityOpen(true)}
+            title="Engineering Activity Centre"
+            aria-label="Open Engineering Activity Centre"
+            className="relative p-1.5 rounded text-text-muted hover:text-text-primary hover:bg-surface-elevated transition-colors"
+          >
+            <History className="w-3.5 h-3.5" />
+            {sessionActivityCount > 0 && (
+              <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-violet" />
+            )}
+          </button>
+
+          {/* Keyboard Shortcuts Reference Trigger */}
+          <button
+            type="button"
+            onClick={() => setIsShortcutsOpen(true)}
+            title="Keyboard Shortcuts (?)"
+            aria-label="Open Keyboard Shortcuts"
+            className="p-1.5 rounded text-text-muted hover:text-text-primary hover:bg-surface-elevated transition-colors"
+          >
+            <Keyboard className="w-3.5 h-3.5" />
+          </button>
+
           {/* Project Settings Trigger */}
           <button
             onClick={() => setIsSettingsOpen(true)}
             title="Project Engineering Settings"
+            aria-label="Project Engineering Settings"
             className="p-1.5 rounded text-text-muted hover:text-text-primary hover:bg-surface-elevated transition-colors"
           >
             <Sliders className="w-3.5 h-3.5" />
@@ -457,8 +512,9 @@ export function WorkbenchHeader() {
           </Link>
         </div>
       </div>
+    </header>
 
-      {/* Settings Modal */}
+      {/* Settings Modal (rendered outside <header> z-30 stacking context so modals always overlay Leaflet/ReactFlow) */}
       <ProjectSettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
 
       {/* Command Palette Modal */}
@@ -466,7 +522,15 @@ export function WorkbenchHeader() {
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
         onOpenSettings={() => setIsSettingsOpen(true)}
+        onOpenShortcuts={() => setIsShortcutsOpen(true)}
+        onOpenActivity={() => setIsActivityOpen(true)}
       />
-    </header>
+
+      {/* Keyboard Shortcuts Reference */}
+      <KeyboardShortcutsModal isOpen={isShortcutsOpen} onClose={() => setIsShortcutsOpen(false)} />
+
+      {/* Engineering Activity Centre */}
+      <ActivityCentreModal isOpen={isActivityOpen} onClose={() => setIsActivityOpen(false)} />
+    </>
   );
 }

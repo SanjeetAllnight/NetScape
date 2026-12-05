@@ -20,6 +20,7 @@ import {
 import { WorkbenchHeader } from "@/features/shell/WorkbenchHeader";
 import { AnalysisStatusStrip } from "@/features/shell/AnalysisStatusStrip";
 import { getApplicationContainer } from "@/application/container";
+import { useActivityStore } from "@/stores/activityStore";
 import type { ReportModel } from "@/contracts/reports";
 import type { AnalysisBlob } from "@/contracts/engines";
 import type { ProjectId, DesignId } from "@/contracts/primitives";
@@ -103,6 +104,11 @@ export function ReportView() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      useActivityStore.getState().recordEvent({
+        category: "delivery",
+        title: "Exported engineering PDF report",
+        detail: `${reportModel.project.name} — ${reportModel.design.name}`,
+      });
     } catch (err: unknown) {
       setPdfError(err instanceof Error ? err.message : "PDF generation failed. Please try again.");
     } finally {

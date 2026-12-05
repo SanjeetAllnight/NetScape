@@ -1,17 +1,10 @@
 import { X, Keyboard } from "lucide-react";
+import { WORKSTATION_SHORTCUTS } from "./shortcuts";
 
 interface KeyboardShortcutsModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
-
-const SHORTCUTS = [
-  { keys: ["Ctrl / ⌘", "K"], description: "Open Command Palette" },
-  { keys: ["?"], description: "Open Keyboard Shortcuts Reference" },
-  { keys: ["Esc"], description: "Close active modal / Cancel drawing tool" },
-  { keys: ["Enter"], description: "Finish polygon boundary or obstacle while drawing" },
-  { keys: ["↑ / ↓"], description: "Navigate items inside Command Palette" },
-];
 
 export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsModalProps) {
   if (!isOpen) return null;
@@ -34,24 +27,29 @@ export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsMod
             <span>Keyboard Shortcuts</span>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close Keyboard Shortcuts"
             className="p-1 rounded text-text-muted hover:text-text-primary hover:bg-surface-elevated"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
         <div className="p-4 space-y-2.5">
-          {SHORTCUTS.map((s) => (
+          {WORKSTATION_SHORTCUTS.map((s) => (
             <div
-              key={s.description}
-              className="flex items-center justify-between py-1.5 border-b border-border-subtle/50 last:border-0"
+              key={s.id}
+              className="flex items-center justify-between gap-3 py-1.5 border-b border-border-subtle/50 last:border-0"
             >
-              <span className="text-text-secondary">{s.description}</span>
-              <div className="flex items-center gap-1">
+              <div className="min-w-0">
+                <span className="text-text-secondary block">{s.description}</span>
+                <span className="text-[10px] font-mono text-text-muted">{s.scope}</span>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
                 {s.keys.map((k) => (
                   <kbd
                     key={k}
-                    className="px-2 py-0.5 rounded border border-border-strong bg-surface-panel font-mono text-[10px] text-violet font-semibold"
+                    className="px-2 py-0.5 rounded border border-border-strong bg-surface-panel font-mono text-[10px] text-violet font-semibold whitespace-nowrap"
                   >
                     {k}
                   </kbd>

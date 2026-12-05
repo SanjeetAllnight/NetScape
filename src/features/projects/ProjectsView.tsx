@@ -18,8 +18,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { getApplicationContainer } from "@/application/container";
 import { CreateProjectModal } from "./CreateProjectModal";
-import { loadDemoProject } from "@/demo/demoProject";
+import { loadDemoProject, openOrCreateDemoProject } from "@/demo/demoProject";
 import { useEditorStore } from "@/stores/editorStore";
+import { useActivityStore } from "@/stores/activityStore";
 import type { Project } from "@/contracts/domain";
 
 interface ProjectSummaryStats {
@@ -87,6 +88,11 @@ export function ProjectsView() {
   }, [loadProjects]);
 
   const handleCreated = (projectId: string, baselineDesignId: string) => {
+    useActivityStore.getState().recordEvent({
+      category: "project",
+      title: "Created project",
+      detail: `Created new project ${projectId}`,
+    });
     navigate(`/projects/${projectId}/designs/${baselineDesignId}/map`);
   };
 
@@ -95,15 +101,24 @@ export function ProjectsView() {
     setError(null);
     try {
       const container = getApplicationContainer();
-      const { projectId, baselineDesignId } = await loadDemoProject(
-        container.projectService,
-        container.repos
-      );
+      const result = startTour
+        ? await openOrCreateDemoProject(container.projectService, container.repos)
+        : {
+            ...(await loadDemoProject(container.projectService, container.repos)),
+            reusedExisting: false,
+          };
       await loadProjects();
+      useActivityStore.getState().recordEvent({
+        category: "project",
+        title: startTour ? "Started Guided Demo Walkthrough" : "Loaded DEMO project fixture",
+        detail: result.reusedExisting
+          ? "Opened existing isolated DEMO Campus project"
+          : "Created isolated DEMO: Engineering Campus Workstation",
+      });
       if (startTour) {
         useEditorStore.getState().setGuidedDemoStep(0);
       }
-      navigate(`/projects/${projectId}/designs/${baselineDesignId}/map`);
+      navigate(`/projects/${result.projectId}/designs/${result.baselineDesignId}/map`);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to load demo project");
     } finally {
@@ -118,6 +133,11 @@ export function ProjectsView() {
       await container.projectService.duplicateProject({
         sourceProjectId: project.id,
         name: copyName,
+      });
+      useActivityStore.getState().recordEvent({
+        category: "project",
+        title: "Duplicated project",
+        detail: `${project.name} -> ${copyName}`,
       });
       await loadProjects();
     } catch (err: unknown) {

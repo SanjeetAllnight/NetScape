@@ -15,28 +15,50 @@ import {
   Settings,
   Sliders,
   PanelRight,
+  Keyboard,
+  History,
+  Compass,
+  Copy,
+  Play,
+  RefreshCw,
   X,
   CornerDownLeft,
 } from "lucide-react";
 import { useEditorStore } from "@/stores/editorStore";
+import { useDesignStore } from "@/stores/designStore";
+import { useActivityStore } from "@/stores/activityStore";
+import { getApplicationContainer } from "@/application/container";
+import { openOrCreateDemoProject } from "@/demo/demoProject";
+import type { DesignId } from "@/contracts/primitives";
 
 export interface CommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenSettings?: () => void;
+  onOpenShortcuts?: () => void;
+  onOpenActivity?: () => void;
 }
 
-interface CommandItem {
+export interface CommandItem {
   id: string;
-  category: "DESIGN" | "PLAN" | "ANALYSE" | "DELIVER" | "APPLICATION" | "VIEW";
+  kind: "navigation" | "action";
+  category: "DESIGN" | "PLAN" | "ANALYSE" | "DELIVER" | "APPLICATION" | "VIEW" | "ACTION";
   label: string;
   description: string;
   icon: React.ElementType;
   shortcut?: string;
-  action: () => void;
+  disabled?: boolean;
+  disabledReason?: string;
+  action: () => void | Promise<void>;
 }
 
-export function CommandPalette({ isOpen, onClose, onOpenSettings }: CommandPaletteProps) {
+export function CommandPalette({
+  isOpen,
+  onClose,
+  onOpenSettings,
+  onOpenShortcuts,
+  onOpenActivity,
+}: CommandPaletteProps) {
   const navigate = useNavigate();
   const { projectId, designId } = useParams<{ projectId: string; designId: string }>();
   const location = useLocation();
@@ -48,145 +70,162 @@ export function CommandPalette({ isOpen, onClose, onOpenSettings }: CommandPalet
 
   const coverageOverlay = useEditorStore((s) => s.coverageOverlay);
   const setCoverageOverlay = useEditorStore((s) => s.setCoverageOverlay);
+  const setGuidedDemoStep = useEditorStore((s) => s.setGuidedDemoStep);
+  const aggregate = useDesignStore((s) => s.aggregate);
 
-  // Focus input on open
+  const activeProjectId = projectId ?? aggregate?.project.id;
+  const activeDesignId = (designId ?? aggregate?.design.id) as DesignId | undefined;
+  const hasDesign = Boolean(activeProjectId && activeDesignId);
+  const isOnMap = location.pathname.includes("/map");
+  const hasBoundary = Boolean(aggregate?.region.boundary && aggregate.region.boundary.coordinates.length > 0);
+  const hasAps = Object.values(aggregate?.devicesById ?? {}).some((d) => d.type === "accessPoint");
+
+  // Reset search and focus input on open
   useEffect(() => {
     if (isOpen) {
       setQuery("");
       setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 50);
+      setTimeout(() => inputRef.current?.focus(), 20);
     }
   }, [isOpen]);
 
-  // Construct command list
+  // Construct command list (always grounded in real implemented navigation and actions)
   const commands = useMemo<CommandItem[]>(() => {
-    const list: CommandItem[] = [];
+    const noDesignReason = "Open a project design workspace first";
 
-    if (projectId && designId) {
-      list.push(
-        {
-          id: "nav-map",
-          category: "DESIGN",
-          label: "Geographic Map Workspace",
-          description: "Inspect boundary, place devices, connect links on real coordinates",
-          icon: Map,
-          action: () => {
-            navigate(`/projects/${projectId}/designs/${designId}/map`);
-            onClose();
-          },
+    const workspaceNav: CommandItem[] = [
+      {
+        id: "nav-map",
+        kind: "navigation",
+        category: "DESIGN",
+        label: "Geographic Map Workspace",
+        description: "Inspect boundary, place devices, connect links, and measure geometric distance",
+        icon: Map,
+        disabled: !hasDesign,
+        disabledReason: noDesignReason,
+        action: () => {
+          if (!hasDesign) return;
+          navigate(`/projects/${activeProjectId}/designs/${activeDesignId}/map`);
+          onClose();
         },
-        {
-          id: "nav-topology",
-          category: "DESIGN",
-          label: "Logical Topology Workspace",
-          description: "Interactive node-link graph with auto-layout and drag coordinates",
-          icon: Network,
-          action: () => {
-            navigate(`/projects/${projectId}/designs/${designId}/topology`);
-            onClose();
-          },
+      },
+      {
+        id: "nav-topology",
+        kind: "navigation",
+        category: "DESIGN",
+        label: "Logical Topology Workspace",
+        description: "Inspect node-link graph and highlight connections, sim paths, or failures",
+        icon: Network,
+        disabled: !hasDesign,
+        disabledReason: noDesignReason,
+        action: () => {
+          if (!hasDesign) return;
+          navigate(`/projects/${activeProjectId}/designs/${activeDesignId}/topology`);
+          onClose();
         },
-        {
-          id: "nav-addressing",
-          category: "PLAN",
-          label: "IPv4 Addressing & VLSM",
-          description: "Configure parent CIDR, declare subnets, run deterministic VLSM engine",
-          icon: Binary,
-          action: () => {
-            navigate(`/projects/${projectId}/designs/${designId}/addressing`);
-            onClose();
-          },
+      },
+      {
+        id: "nav-addressing",
+        kind: "navigation",
+        category: "PLAN",
+        label: "IPv4 Addressing & VLSM",
+        description: "Configure parent CIDR, manage subnets, and allocate VLSM blocks",
+        icon: Binary,
+        disabled: !hasDesign,
+        disabledReason: noDesignReason,
+        action: () => {
+          if (!hasDesign) return;
+          navigate(`/projects/${activeProjectId}/designs/${activeDesignId}/addressing`);
+          onClose();
         },
-        {
-          id: "nav-cost",
-          category: "PLAN",
-          label: "Cost & TCO Estimation",
-          description: "Calculate hardware CAPEX, cabling, installation labour, and 5-year TCO",
-          icon: IndianRupee,
-          action: () => {
-            navigate(`/projects/${projectId}/designs/${designId}/cost`);
-            onClose();
-          },
+      },
+      {
+        id: "nav-cost",
+        kind: "navigation",
+        category: "PLAN",
+        label: "Cost & TCO Estimation",
+        description: "Review hardware CAPEX, annual OPEX, and TCO estimate",
+        icon: IndianRupee,
+        disabled: !hasDesign,
+        disabledReason: noDesignReason,
+        action: () => {
+          if (!hasDesign) return;
+          navigate(`/projects/${activeProjectId}/designs/${activeDesignId}/cost`);
+          onClose();
         },
-        {
-          id: "nav-coverage",
-          category: "ANALYSE",
-          label: "Wireless RF Coverage Mode",
-          description: "Log-distance path loss heatmaps, obstacle attenuation, dead-zone detector",
-          icon: Radio,
-          action: () => {
-            setCoverageOverlay({ isDockOpen: true, visible: true });
-            if (!location.pathname.includes("/map")) {
-              navigate(`/projects/${projectId}/designs/${designId}/map`);
-            }
-            onClose();
-          },
+      },
+      {
+        id: "nav-coverage",
+        kind: "navigation",
+        category: "ANALYSE",
+        label: "Wireless RF Coverage Mode",
+        description: "Open coverage analysis dock and path-loss heatmap overlay on map",
+        icon: Radio,
+        disabled: !hasDesign,
+        disabledReason: noDesignReason,
+        action: () => {
+          if (!hasDesign) return;
+          setCoverageOverlay({ isDockOpen: true, visible: true });
+          if (!isOnMap) {
+            navigate(`/projects/${activeProjectId}/designs/${activeDesignId}/map`);
+          }
+          onClose();
         },
-        {
-          id: "nav-simulation",
-          category: "ANALYSE",
-          label: "Network Simulation & Failures",
-          description: "Dijkstra SPF shortest paths, link capacities, latency, link/device failures",
-          icon: Activity,
-          action: () => {
-            navigate(`/projects/${projectId}/designs/${designId}/simulation`);
-            onClose();
-          },
+      },
+      {
+        id: "nav-simulation",
+        kind: "navigation",
+        category: "ANALYSE",
+        label: "Network Simulation & Failures",
+        description: "Evaluate Dijkstra SPF reachability, bottleneck throughput, latency, and failures",
+        icon: Activity,
+        disabled: !hasDesign,
+        disabledReason: noDesignReason,
+        action: () => {
+          if (!hasDesign) return;
+          navigate(`/projects/${activeProjectId}/designs/${activeDesignId}/simulation`);
+          onClose();
         },
-        {
-          id: "nav-compare",
-          category: "DELIVER",
-          label: "Design Comparison Matrix",
-          description: "Side-by-side structural diff, CAPEX delta, coverage, and simulation deltas",
-          icon: GitCompare,
-          action: () => {
-            navigate(`/projects/${projectId}/compare?a=${designId}`);
-            onClose();
-          },
+      },
+      {
+        id: "nav-compare",
+        kind: "navigation",
+        category: "DELIVER",
+        label: "Design Comparison Matrix",
+        description: "Compare structural differences and CAPEX, RF coverage, and simulation metrics",
+        icon: GitCompare,
+        disabled: !hasDesign,
+        disabledReason: noDesignReason,
+        action: () => {
+          if (!hasDesign) return;
+          navigate(`/projects/${activeProjectId}/compare?a=${activeDesignId}`);
+          onClose();
         },
-        {
-          id: "nav-report",
-          category: "DELIVER",
-          label: "Engineering Report & PDF",
-          description: "9-section technical documentation, schematic figures, client-side PDF export",
-          icon: FileText,
-          action: () => {
-            navigate(`/projects/${projectId}/designs/${designId}/report`);
-            onClose();
-          },
+      },
+      {
+        id: "nav-report",
+        kind: "navigation",
+        category: "DELIVER",
+        label: "Engineering Report & PDF",
+        description: "Inspect 9-section report preview and export client-side A4 PDF",
+        icon: FileText,
+        disabled: !hasDesign,
+        disabledReason: noDesignReason,
+        action: () => {
+          if (!hasDesign) return;
+          navigate(`/projects/${activeProjectId}/designs/${activeDesignId}/report`);
+          onClose();
         },
-        {
-          id: "action-settings",
-          category: "VIEW",
-          label: "Project Engineering Settings",
-          description: "TCO horizon, power tariffs, frequency, path loss exponent, MTU parameters",
-          icon: Sliders,
-          action: () => {
-            onClose();
-            onOpenSettings?.();
-          },
-        },
-        {
-          id: "action-toggle-inspector",
-          category: "VIEW",
-          label: "Toggle Coverage Inspector Panel",
-          description: "Show or hide the right-side coverage and entity inspector",
-          icon: PanelRight,
-          action: () => {
-            setCoverageOverlay({ isDockOpen: !coverageOverlay.isDockOpen });
-            onClose();
-          },
-        }
-      );
-    }
+      },
+    ];
 
-    // App-level navigation
-    list.push(
+    const appNav: CommandItem[] = [
       {
         id: "app-projects",
+        kind: "navigation",
         category: "APPLICATION",
-        label: "All Network Projects",
-        description: "Back to projects dashboard and local project switcher",
+        label: "Projects Workspace",
+        description: "Open projects dashboard, workspace overview, and project switcher",
         icon: FolderKanban,
         action: () => {
           navigate("/");
@@ -195,9 +234,10 @@ export function CommandPalette({ isOpen, onClose, onOpenSettings }: CommandPalet
       },
       {
         id: "app-catalog",
+        kind: "navigation",
         category: "APPLICATION",
         label: "Device Catalog",
-        description: "Standard hardware specifications, port counts, and seeded unit rates",
+        description: "Inspect hardware specifications, port capacities, and unit prices",
         icon: Database,
         action: () => {
           navigate("/catalog");
@@ -206,27 +246,196 @@ export function CommandPalette({ isOpen, onClose, onOpenSettings }: CommandPalet
       },
       {
         id: "app-settings",
+        kind: "navigation",
         category: "APPLICATION",
-        label: "Workstation Settings",
-        description: "Global workstation preferences and local storage diagnostic seam",
+        label: "Workstation Settings & Diagnostics",
+        description: "Inspect runtime storage, worker, PWA cache diagnostics, and About NetScape",
         icon: Settings,
         action: () => {
           navigate("/settings");
           onClose();
         },
-      }
-    );
+      },
+    ];
 
-    return list;
+    const coverageDisabledReason = !hasDesign
+      ? noDesignReason
+      : !hasBoundary
+      ? "Draw a planning boundary on Map first"
+      : !hasAps
+      ? "Place at least one Wi-Fi Access Point first"
+      : undefined;
+
+    const actions: CommandItem[] = [
+      {
+        id: "action-run-cost",
+        kind: "action",
+        category: "ACTION",
+        label: "Recalculate Cost & TCO",
+        description: "Run deterministic CAPEX, OPEX, and TCO calculation for active design",
+        icon: RefreshCw,
+        disabled: !hasDesign,
+        disabledReason: noDesignReason,
+        action: async () => {
+          if (!activeDesignId) return;
+          onClose();
+          await getApplicationContainer().analysisCoordinator.run("cost", activeDesignId);
+        },
+      },
+      {
+        id: "action-run-coverage",
+        kind: "action",
+        category: "ACTION",
+        label: "Run Wireless RF Coverage",
+        description: "Compute path-loss heatmap in Web Worker and open Coverage inspector",
+        icon: Radio,
+        disabled: Boolean(coverageDisabledReason),
+        disabledReason: coverageDisabledReason,
+        action: async () => {
+          if (!activeDesignId || !activeProjectId) return;
+          setCoverageOverlay({ isDockOpen: true, visible: true });
+          if (!isOnMap) {
+            navigate(`/projects/${activeProjectId}/designs/${activeDesignId}/map`);
+          }
+          onClose();
+          await getApplicationContainer().analysisCoordinator.run("coverage", activeDesignId);
+        },
+      },
+      {
+        id: "action-run-simulation",
+        kind: "action",
+        category: "ACTION",
+        label: "Run Network Simulation",
+        description: "Run SPF routing and failure-scenario simulation in Web Worker",
+        icon: Play,
+        disabled: !hasDesign,
+        disabledReason: noDesignReason,
+        action: async () => {
+          if (!activeDesignId) return;
+          onClose();
+          await getApplicationContainer().analysisCoordinator.run("simulation", activeDesignId);
+        },
+      },
+      {
+        id: "action-duplicate-design",
+        kind: "action",
+        category: "ACTION",
+        label: "Duplicate Active Design",
+        description: "Clone active design into an alternative variation for comparison",
+        icon: Copy,
+        disabled: !hasDesign,
+        disabledReason: noDesignReason,
+        action: async () => {
+          if (!activeDesignId || !activeProjectId) return;
+          const container = getApplicationContainer();
+          const newDesignId = await container.projectService.duplicateDesign(activeDesignId);
+          useActivityStore.getState().recordEvent({
+            category: "design",
+            title: "Duplicated design variation",
+            detail: `Created new design variation from ${aggregate?.design.name ?? activeDesignId}`,
+          });
+          onClose();
+          navigate(`/projects/${activeProjectId}/designs/${newDesignId}/map`);
+        },
+      },
+      {
+        id: "action-guided-demo",
+        kind: "action",
+        category: "ACTION",
+        label: "Start Guided Demo Walkthrough",
+        description: "Open isolated DEMO Campus project and walk through planning, analysis, and PDF steps",
+        icon: Compass,
+        action: async () => {
+          const container = getApplicationContainer();
+          const demo = await openOrCreateDemoProject(container.projectService, container.repos);
+          useActivityStore.getState().recordEvent({
+            category: "project",
+            title: demo.reusedExisting ? "Resumed isolated DEMO project" : "Created isolated DEMO project",
+            detail: "DEMO: Engineering Campus Workstation (user projects unchanged)",
+          });
+          setGuidedDemoStep(0);
+          onClose();
+          navigate(`/projects/${demo.projectId}/designs/${demo.baselineDesignId}/map`);
+        },
+      },
+      {
+        id: "action-activity",
+        kind: "action",
+        category: "VIEW",
+        label: "Open Engineering Activity Centre",
+        description: "Inspect saved IndexedDB timestamps and verified current-session actions",
+        icon: History,
+        disabled: !onOpenActivity,
+        disabledReason: "Activity modal handler unavailable",
+        action: () => {
+          onClose();
+          onOpenActivity?.();
+        },
+      },
+      {
+        id: "action-shortcuts",
+        kind: "action",
+        category: "VIEW",
+        label: "Show Keyboard Shortcuts",
+        description: "View safe keyboard shortcuts for palette, drawing, and navigation",
+        icon: Keyboard,
+        shortcut: "?",
+        disabled: !onOpenShortcuts,
+        disabledReason: "Shortcuts modal handler unavailable",
+        action: () => {
+          onClose();
+          onOpenShortcuts?.();
+        },
+      },
+      {
+        id: "action-settings",
+        kind: "action",
+        category: "VIEW",
+        label: "Project Engineering Settings",
+        description: "Configure TCO horizon, tariffs, frequency, propagation exponent, and simulation MTU",
+        icon: Sliders,
+        disabled: !hasDesign || !onOpenSettings,
+        disabledReason: noDesignReason,
+        action: () => {
+          if (!hasDesign || !onOpenSettings) return;
+          onClose();
+          onOpenSettings();
+        },
+      },
+      {
+        id: "action-toggle-inspector",
+        kind: "action",
+        category: "VIEW",
+        label: "Toggle Coverage Inspector Panel",
+        description: "Show or hide the right-side coverage overlay panel inside Map Workspace",
+        icon: PanelRight,
+        disabled: !hasDesign || !isOnMap,
+        disabledReason: !hasDesign ? noDesignReason : "Available inside Map Workspace",
+        action: () => {
+          if (!hasDesign || !isOnMap) return;
+          setCoverageOverlay({ isDockOpen: !coverageOverlay.isDockOpen });
+          onClose();
+        },
+      },
+    ];
+
+    return [...actions, ...workspaceNav, ...appNav];
   }, [
-    projectId,
-    designId,
-    location.pathname,
+    hasDesign,
+    activeProjectId,
+    activeDesignId,
+    isOnMap,
+    hasBoundary,
+    hasAps,
     navigate,
     onClose,
     onOpenSettings,
+    onOpenShortcuts,
+    onOpenActivity,
     coverageOverlay.isDockOpen,
     setCoverageOverlay,
+    setGuidedDemoStep,
+    aggregate?.design.name,
   ]);
 
   // Filter commands
@@ -237,33 +446,36 @@ export function CommandPalette({ isOpen, onClose, onOpenSettings }: CommandPalet
       (c) =>
         c.label.toLowerCase().includes(q) ||
         c.description.toLowerCase().includes(q) ||
-        c.category.toLowerCase().includes(q)
+        c.category.toLowerCase().includes(q) ||
+        c.kind.toLowerCase().includes(q)
     );
   }, [commands, query]);
 
-  // Handle keyboard events inside modal
+  // Handle keyboard navigation inside palette
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      setSelectedIndex((prev) => (prev + 1) % Math.max(1, filteredCommands.length));
+      if (filteredCommands.length > 0) {
+        setSelectedIndex((prev) => (prev + 1) % filteredCommands.length);
+      }
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      setSelectedIndex((prev) =>
-        prev <= 0 ? Math.max(0, filteredCommands.length - 1) : prev - 1
-      );
+      if (filteredCommands.length > 0) {
+        setSelectedIndex((prev) => (prev <= 0 ? filteredCommands.length - 1 : prev - 1));
+      }
     } else if (e.key === "Enter") {
       e.preventDefault();
       const item = filteredCommands[selectedIndex];
-      if (item) {
-        item.action();
+      if (item && !item.disabled) {
+        void item.action();
       }
     } else if (e.key === "Escape") {
       e.preventDefault();
+      e.stopPropagation();
       onClose();
     }
   };
 
-  // Keep selected index in bounds and scroll into view
   useEffect(() => {
     if (selectedIndex >= filteredCommands.length) {
       setSelectedIndex(Math.max(0, filteredCommands.length - 1));
@@ -273,7 +485,7 @@ export function CommandPalette({ isOpen, onClose, onOpenSettings }: CommandPalet
   useEffect(() => {
     if (!listRef.current) return;
     const activeEl = listRef.current.children[selectedIndex] as HTMLElement | undefined;
-    if (activeEl) {
+    if (activeEl && typeof activeEl.scrollIntoView === "function") {
       activeEl.scrollIntoView({ block: "nearest" });
     }
   }, [selectedIndex]);
@@ -282,8 +494,11 @@ export function CommandPalette({ isOpen, onClose, onOpenSettings }: CommandPalet
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-100"
+      className="fixed inset-0 z-[9995] flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-100"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Command Palette"
     >
       <div
         className="w-full max-w-xl rounded-xl border border-border-strong bg-surface-raised shadow-2xl flex flex-col overflow-hidden text-xs text-text-primary border-t-violet/40"
@@ -301,18 +516,21 @@ export function CommandPalette({ isOpen, onClose, onOpenSettings }: CommandPalet
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            placeholder="Type a workspace name, engineering lens, or action..."
+            placeholder="Search navigation or actions (e.g., Simulation, Demo, Activity)..."
+            aria-label="Search commands"
             className="flex-1 bg-transparent text-text-primary text-xs placeholder:text-text-muted focus:outline-none"
           />
           {query && (
             <button
+              type="button"
               onClick={() => setQuery("")}
+              aria-label="Clear search"
               className="p-1 rounded text-text-muted hover:text-text-primary"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
-          <kbd className="hidden sm:inline-block px-1.5 py-0.5 rounded border border-border-strong bg-surface-elevated text-[10px] font-mono text-text-muted">
+          <kbd className="hidden sm:inline-block px-1.5 py-0.2 rounded border border-border-strong bg-surface-elevated text-[10px] font-mono text-text-muted">
             ESC
           </kbd>
         </div>
@@ -320,13 +538,15 @@ export function CommandPalette({ isOpen, onClose, onOpenSettings }: CommandPalet
         {/* Results List */}
         <div
           ref={listRef}
+          role="listbox"
+          aria-label="Command Results"
           className="max-h-80 overflow-y-auto p-2 space-y-1 divide-y divide-border-subtle/40"
         >
           {filteredCommands.length === 0 ? (
             <div className="py-8 text-center text-text-muted">
-              <p>No commands matching &ldquo;{query}&rdquo;</p>
+              <p className="font-medium text-text-secondary">No commands matching &ldquo;{query}&rdquo;</p>
               <p className="text-[11px] mt-1 text-text-disabled">
-                Only valid implemented workstation actions are available.
+                Try &ldquo;Map&rdquo;, &ldquo;Cost&rdquo;, &ldquo;Demo&rdquo;, &ldquo;Activity&rdquo;, or &ldquo;Shortcuts&rdquo;.
               </p>
             </div>
           ) : (
@@ -338,10 +558,18 @@ export function CommandPalette({ isOpen, onClose, onOpenSettings }: CommandPalet
                 <button
                   key={cmd.id}
                   type="button"
-                  onClick={cmd.action}
+                  role="option"
+                  aria-selected={isSelected}
+                  aria-disabled={Boolean(cmd.disabled)}
+                  disabled={Boolean(cmd.disabled)}
+                  onClick={() => {
+                    if (!cmd.disabled) void cmd.action();
+                  }}
                   onMouseEnter={() => setSelectedIndex(idx)}
                   className={`w-full text-left px-3 py-2 rounded-lg flex items-center justify-between gap-3 transition-colors ${
-                    isSelected
+                    cmd.disabled
+                      ? "opacity-55 cursor-not-allowed text-text-muted border border-transparent"
+                      : isSelected
                       ? "bg-violet/15 text-text-primary border border-violet/30"
                       : "text-text-secondary hover:bg-surface-elevated hover:text-text-primary border border-transparent"
                   }`}
@@ -349,7 +577,9 @@ export function CommandPalette({ isOpen, onClose, onOpenSettings }: CommandPalet
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`p-1.5 rounded border shrink-0 ${
-                        isSelected
+                        cmd.disabled
+                          ? "bg-surface-panel border-border-subtle text-text-disabled"
+                          : isSelected
                           ? "bg-violet/20 border-violet/40 text-violet"
                           : "bg-surface-elevated border-border-subtle text-text-muted"
                       }`}
@@ -357,21 +587,39 @@ export function CommandPalette({ isOpen, onClose, onOpenSettings }: CommandPalet
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <div className="font-semibold text-xs text-text-primary truncate flex items-center gap-2">
-                        <span>{cmd.label}</span>
-                        <span className="text-[9px] uppercase px-1.5 py-0.2 rounded bg-surface-canvas border border-border-subtle text-text-muted font-mono tracking-wider">
+                      <div className="font-semibold text-xs text-text-primary truncate flex items-center gap-1.5">
+                        <span className="truncate">{cmd.label}</span>
+                        <span
+                          className={`text-[9px] uppercase px-1.5 py-0.2 rounded font-mono tracking-wider shrink-0 border ${
+                            cmd.kind === "action"
+                              ? "bg-violet/10 border-violet/30 text-violet"
+                              : "bg-surface-canvas border-border-subtle text-text-muted"
+                          }`}
+                        >
+                          {cmd.kind === "action" ? "Action" : "Navigate"}
+                        </span>
+                        <span className="text-[9px] uppercase px-1.5 py-0.2 rounded bg-surface-canvas border border-border-subtle text-text-muted font-mono tracking-wider shrink-0">
                           {cmd.category}
                         </span>
                       </div>
                       <p className="text-[11px] text-text-muted truncate mt-0.5">
-                        {cmd.description}
+                        {cmd.disabled && cmd.disabledReason
+                          ? `Unavailable: ${cmd.disabledReason}`
+                          : cmd.description}
                       </p>
                     </div>
                   </div>
 
-                  {isSelected && (
-                    <CornerDownLeft className="w-3.5 h-3.5 text-violet shrink-0" />
-                  )}
+                  <div className="flex items-center gap-2 shrink-0">
+                    {cmd.shortcut && (
+                      <kbd className="px-1.5 py-0.5 rounded border border-border-strong bg-surface-panel font-mono text-[10px] text-text-secondary">
+                        {cmd.shortcut}
+                      </kbd>
+                    )}
+                    {isSelected && !cmd.disabled && (
+                      <CornerDownLeft className="w-3.5 h-3.5 text-violet" />
+                    )}
+                  </div>
                 </button>
               );
             })
@@ -385,7 +633,7 @@ export function CommandPalette({ isOpen, onClose, onOpenSettings }: CommandPalet
               <kbd className="font-mono text-text-primary">↑↓</kbd> navigate
             </span>
             <span>
-              <kbd className="font-mono text-text-primary">↵</kbd> select
+              <kbd className="font-mono text-text-primary">↵</kbd> run
             </span>
             <span>
               <kbd className="font-mono text-text-primary">esc</kbd> close
